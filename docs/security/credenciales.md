@@ -1,6 +1,6 @@
 # Prueba local con una cuenta propia
 
-**Windows:** usá [el procedimiento de PowerShell 7](../testing/mercado-pago-windows.md). App Gastos ya está creada según el titular. Los pasos siguientes son la alternativa genérica para Bash.
+**Windows:** usá [el procedimiento de PowerShell 7](../testing/mercado-pago-windows.md). Los pasos siguientes son la alternativa genérica para Bash.
 
 1. Desde un equipo privado iniciá sesión en el [portal oficial argentino](https://www.mercadopago.com.ar/developers/). Entrá a **Tus integraciones** y seleccioná una aplicación propia autorizada para la cuenta que querés auditar. Verificá el titular. Si no existe, solo el titular puede decidir crearla desde el panel, ingresar nombre, finalidad y datos reales que exija el formulario, revisar condiciones y completar las verificaciones de identidad aplicables. No elijas un producto comercial ficticio. Si el panel exige una tienda, activación comercial o permisos incompatibles, frená y consultá a soporte por `settlement_report` para particulares.
 2. Confirmá habilitación y costo antes de generar reportes. En **Credenciales** buscá el **Access Token** de producción para observar actividad real. Una Public Key, un Client Secret o un token de prueba no demuestran cobertura personal. Los nombres y requisitos del panel pueden cambiar. No concedas permisos financieros adicionales para esta prueba. Si el token tiene capacidades de escritura, tratá su filtración como crítica.

@@ -11,13 +11,13 @@
 | npm run mp -- demo                                       | CSV ficticio de dos filas, PAYMENT y REFUND. Detectó ausencia de medio y contraparte               |
 | npm run mp -- check sin token                            | Rechazo local esperado, código 1 sin petición                                                      |
 | npm audit                                                | Cero vulnerabilidades conocidas reportadas en la consulta                                          |
-| GitHub Actions                                           | Workflow definido. Comandos probados localmente, sin ejecución remota                              |
+| GitHub Actions                                           | Ver diagnóstico de la primera ejecución al final                                                   |
 
 Se probaron con transporte **simulado** el listado, creación de reporte, estado, descarga, selección por ID, tiempos de operación con zona, errores HTTP, validación de respuestas y límites de bytes. Los CSV sintéticos cubren estructuras inválidas, privacidad, campos faltantes y decimales exactos. No se usaron datos financieros reales.
 
 ### Ampliación de la prueba de Mercado Pago
 
-El titular confirmó la activación de producción para App Gastos (Argentina, Checkout API, Orders). Se verificaron los cinco pares método y ruta contra OpenAPI y se agregó un modo de diagnóstico de solo lectura. PowerShell 7.7.1 en Linux ejecutó la prueba sin conexión. También se probaron los bloques de la guía con un transporte temporal simulado y una credencial ficticia. Se observó un solo POST de reporte con 168 horas de diferencia entre extremos. La prueba nativa en Windows queda configurada en CI, sin ejecución remota en esta sesión.
+Se verificaron los cinco pares método y ruta contra OpenAPI y se agregó un modo de diagnóstico de solo lectura. PowerShell 7.7.1 en Linux ejecutó la prueba sin conexión. También se probaron los bloques de la guía con un transporte temporal simulado y una credencial ficticia. Se observó un solo POST de reporte con 168 horas de diferencia entre extremos. El resultado inicial de Windows se detalla al final.
 
 Ver [control de exposición](../security/publicacion.md), [guía Windows](mercado-pago-windows.md) y [matriz de contraste](matriz-mp.md). La API de Otras operaciones sigue sin contrato confirmado.
 
@@ -30,9 +30,15 @@ Ver [control de exposición](../security/publicacion.md), [guía Windows](mercad
 
 ## Acciones requeridas del usuario
 
-1. Confirmar condiciones y costos. Ejecutar la [guía de Windows](mercado-pago-windows.md) localmente con la credencial que ya posee el titular. Nunca enviarla por chat.
+1. Confirmar condiciones y costos. Ejecutar la [guía de Windows](mercado-pago-windows.md) localmente con una credencial autorizada. Nunca enviarla por chat.
 2. Comparar en privado la actividad con la [matriz](matriz-mp.md). Compartir únicamente JSON de diagnose y conclusiones sin detalles financieros.
 
 ## Recomendación
 
 Confirmar primero la cobertura de la cuenta personal. Si aparece una brecha, verificar con el proveedor el alcance y la documentación de Otras operaciones antes de implementar otra fuente. No avanzar con dashboard u otras integraciones en esta prueba.
+
+## Corrección de la integración continua
+
+En la [ejecución de 33a4e8c](https://github.com/Tomrj4/app-gastos/actions/runs/49624103249) el job check pasó. El job windows imprimió PowerShell OK pero terminó con código 1. El último caso negativo verifica precisamente ese código y el ejecutor de Actions propaga el último valor de LASTEXITCODE. Se reprodujo con `pwsh -NoProfile -Command './scripts/Test-MpReport.ps1; exit $LASTEXITCODE'`. Ahora el script devuelve 0 al completar todas las comprobaciones. Los fallos de las aserciones mantienen el error terminante. No se cambió el workflow ni se omitieron pruebas.
+
+La [revisión de publicación](../security/publicacion.md) recoge la auditoría y las propuestas de configuración del repositorio.

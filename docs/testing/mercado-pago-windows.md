@@ -1,6 +1,6 @@
 # Prueba de Mercado Pago en Windows
 
-Preparada para **App Gastos**, cuenta personal Argentina, Checkout API / Orders con producción activada. La activación la informó el titular. El acceso efectivo a reportes y su costo siguen pendientes de confirmación. No se necesita crear otra aplicación ni modificar la configuración de Mercado Pago.
+Escenario de prueba para una cuenta personal argentina con una aplicación Checkout API / Orders habilitada en producción. El acceso efectivo a reportes y su costo siguen pendientes de confirmación. No se necesita crear otra aplicación ni modificar la configuración de Mercado Pago.
 
 Usá **PowerShell 7.2 o superior** (pwsh, no Windows PowerShell 5.1), Git y Node.js 24.12 o posterior de la serie 24 con npm 11. Trabajá en una copia privada local de esta rama o del PR revisado, desde la carpeta que contiene package.json. Evitá carpetas sincronizadas, transcripción, terminal compartida y extensiones que registren entradas. No ejecutes código de un PR desconocido con tu token.
 
