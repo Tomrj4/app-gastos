@@ -1,0 +1,13 @@
+{
+  "name": "@gastos/integrations",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "exports": {
+    "./mp": "./src/mp.ts",
+    "./mail": "./src/mail.ts"
+  },
+  "dependencies": {
+    "zod": "^4.1.0"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "@gastos/parsers",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "exports": {
+    "./settlement": "./src/settlement.ts"
+  },
+  "dependencies": {
+    "papaparse": "^5.5.3"
+  },
+  "devDependencies": {
+    "@types/papaparse": "^5.3.16"
+  }
+}

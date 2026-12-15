@@ -1,0 +1,29 @@
+{
+  "name": "app-gastos",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=24.12 <25",
+    "npm": ">=11"
+  },
+  "scripts": {
+    "mp": "node --env-file-if-exists=.env apps/cli/src/main.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "test": "vitest run",
+    "check": "npm run typecheck && npm run lint && npm test",
+    "security:git": "node scripts/check-public.mjs"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.11",
+    "@types/node": "^24.19.5",
+    "typescript": "5.9",
+    "vitest": "^4.1.12"
+  }
+}
