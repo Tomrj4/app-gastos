@@ -1,6 +1,6 @@
 # Matriz de cobertura · 15 de diciembre de 2026
 
-**Documentado** significa que una fuente oficial describe el canal. **Observado** refleja lo que informó el titular. **Pendiente** requiere verificación en la cuenta. Ningún movimiento fue recuperado de una cuenta real en esta etapa.
+**Documentado** significa que una fuente oficial describe el canal. **Observado** indica antecedentes de plantillas sin verificación independiente. **Pendiente** requiere verificación en la cuenta. Ningún movimiento fue recuperado de una cuenta real en esta etapa.
 
 | Entidad y movimiento                        | Canal candidato             | Evidencia y brecha                       | Qué contrastar                                                  |
 | ------------------------------------------- | --------------------------- | ---------------------------------------- | --------------------------------------------------------------- |

@@ -1,30 +1,101 @@
-# App de gastos · Argentina
+# App Gastos
 
-Etapa 1 · Validación de fuentes. El objetivo es una aplicación web que registre movimientos aunque el teléfono esté apagado. Hoy se puede investigar la cobertura de Mercado Pago desde una terminal. Todavía no hay sincronización continua, cuentas conectadas, base de datos ni interfaz web.
+[![Validaciones](https://github.com/Tomrj4/app-gastos/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Tomrj4/app-gastos/actions/workflows/ci.yml)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6)
+![Node.js](https://img.shields.io/badge/Node.js-24-397544)
+![Estado](https://img.shields.io/badge/Estado-validación_técnica-555555)
 
-## Prueba de siete días con Mercado Pago
+Proyecto personal de una plataforma web para gestionar las finanzas personales en Argentina. Busca automatizar el registro, el procesamiento y el análisis de movimientos mediante integraciones autorizadas con bancos y billeteras digitales.
 
-**[Guía paso a paso para Windows y PowerShell 7](docs/testing/mercado-pago-windows.md)** · [Matriz privada de contraste](docs/testing/matriz-mp.md) · [Control de publicación](docs/security/publicacion.md)
+**Hoy se puede probar el análisis de un reporte desde la terminal, sin cuenta ni credenciales.** La prioridad es comprobar qué movimientos de una cuenta personal argentina aparecen realmente en los reportes de Mercado Pago.
 
-El asistente usa una variable de entorno temporal solo en el proceso Node. No se necesita crear .env en Windows. Para compartir una salida técnica usá exclusivamente el JSON de `diagnose`. La CLI no contiene operaciones de pagos ni transferencias. La emisión de credenciales de producción no confirma la cobertura de la cuenta personal.
+## El problema
 
-## Primer uso
+El proyecto nació de una dificultad cotidiana. Registrar cada gasto a mano exige constancia y, cuando la información está repartida entre varias entidades, es fácil perder continuidad. Al ponerse al día también aparecen duplicados. Una transferencia entre cuentas propias figura en ambos extremos y una compra con tarjeta puede volver a contarse al pagar el resumen.
 
-Necesitás Node.js 24.12 o posterior de la serie 24 y npm 11. Desde la raíz del repositorio ejecutá lo siguiente.
+## La solución propuesta
 
-```sh
-npm ci
-npm run check
-npm run mp -- demo
-npm run mp -- --help
+Un servicio en el servidor sincronizará las fuentes autorizadas incluso con el teléfono apagado. Unificará formatos, detectará duplicados, conciliará transferencias propias y clasificará ingresos y gastos. La aplicación web adaptable a celulares permitirá consultar movimientos, tarjetas y cuotas, distinguiendo el gasto de la fecha de pago.
+
+## Estado del desarrollo
+
+| Etapa         | Alcance                                                                                                                                                     |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Implementado  | Monorepositorio, cliente de terminal (CLI) de reportes, análisis de CSV en memoria, diagnóstico anonimizado, pruebas automáticas y controles de publicación |
+| En validación | Acceso real a los reportes de Mercado Pago y cobertura por tipo de movimiento. El flujo se probó con respuestas simuladas                                   |
+| Planificado   | Microsoft Graph, sincronización programada, persistencia, conciliación, categorización, panel web y aplicación web progresiva (PWA)                         |
+
+## Integraciones
+
+| Fuente                                                    | Mecanismo y evidencia actual                                                           |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| [Mercado Pago](docs/integrations/mercado-pago.md)         | Cliente para la API oficial de reportes. Falta contrastar el CSV con la actividad real |
+| [BBVA](docs/integrations/bancos.md)                       | Avisos por correo. Falta confirmar el acceso autorizado al detalle de consumos         |
+| [Ualá](docs/integrations/bancos.md)                       | Transferencias y resúmenes por correo. Sigue abierta la cobertura de QR y prepaga      |
+| [Microsoft Outlook y Hotmail](docs/integrations/graph.md) | Contrato de correo definido. Lectura incremental con consentimiento delegado pendiente |
+
+App Gastos es independiente. No tiene afiliación, certificación, patrocinio ni respaldo oficial de estas entidades.
+
+## Arquitectura
+
+Las cajas verdes de borde continuo muestran el código disponible. Las de borde discontinuo representan fuentes por validar y componentes futuros.
+
+```mermaid
+flowchart TD
+  MP["API de Mercado Pago · por validar"] --> CLI["Cliente de reportes"]
+  CLI --> CSV["Análisis CSV y diagnóstico"]
+  MP --> Sync["Sincronización programada"]
+  Mail["Avisos bancarios vía Graph"] --> Sync
+  Sync --> Norm["Procesamiento y normalización"]
+  Norm --> Dedup["Deduplicación"]
+  Dedup --> Match["Conciliación"]
+  Match --> Cat["Categorización"]
+  Cat --> DB["Persistencia"]
+  DB --> Web["Aplicación web"]
+  classDef actual fill:#dcfce7,stroke:#15803d,color:#14532d,stroke-width:2px
+  classDef futuro fill:#f1f5f9,stroke:#64748b,color:#1e293b,stroke-dasharray:5 4
+  class CLI,CSV actual
+  class MP,Mail,Sync,Norm,Dedup,Match,Cat,DB,Web futuro
 ```
 
-La demostración analiza dos filas inventadas sin conectarse. Para probar una cuenta propia seguí [Credenciales y ejecución](docs/security/credenciales.md) y el [plan de validación](docs/testing/validacion.md). Nunca pegues tokens ni reportes en el chat, issues o commits.
+[Modelo financiero](docs/architecture/modelo.md) · [Decisiones de arquitectura](docs/architecture/decisiones.md)
 
-## Desarrollo
+## Tecnologías
 
-- `apps/cli` contiene la interfaz técnica. `packages/integrations` contiene el cliente HTTP de reportes y el contrato de correo. `packages/parsers` analiza CSV en memoria.
-- `npm run check` ejecuta TypeScript estricto, Biome y Vitest. `npm run format` aplica las correcciones de formato y organización de imports. CI instala con el lockfile, valida y ejecuta la demo sin secretos.
-- [Informe de resultados](docs/testing/resultados.md) · [Matriz de cobertura](docs/integrations/cobertura.md) · [Próximas etapas](ROADMAP.md)
-- [Mercado Pago](docs/integrations/mercado-pago.md) · [Graph](docs/integrations/graph.md) · [BBVA y Ualá](docs/integrations/bancos.md)
-- [Arquitectura y modelo](docs/architecture/modelo.md) · [Decisiones](docs/architecture/decisiones.md) · [Amenazas](docs/security/amenazas.md) · [Guía de trabajo](AGENTS.md)
+**En uso** · Node.js 24, TypeScript estricto, npm workspaces, Fetch, Zod, PapaParse, Vitest, Biome, PowerShell y GitHub Actions para integración continua.
+
+**Previstas** · React, Vite, Tailwind CSS y Redux Toolkit para la interfaz. Express sobre Node.js, PostgreSQL y Drizzle ORM para el servidor y la persistencia. Microsoft Graph para correo.
+
+## Desafíos técnicos
+
+- **Abordados.** Validar respuestas de la API, leer CSV con distintos separadores y convertir importes compatibles a centavos enteros sin perder precisión. La CLI señala formatos ambiguos y limita el tamaño de las descargas.
+- **Pendientes.** Medir la cobertura real, recuperar sincronizaciones interrumpidas sin repetir operaciones (idempotencia) y conciliar fuentes sin fusionar dos compras distintas por coincidir en fecha e importe.
+
+## Seguridad y privacidad
+
+El proyecto prioriza fuentes autorizadas y permisos mínimos. La CLI no pide contraseñas bancarias y procesa los archivos en memoria. Las pruebas usan datos ficticios. Mantené las credenciales y los datos financieros reales fuera del código, los issues y los registros públicos.
+
+[Política de seguridad](SECURITY.md) · [Privacidad](PRIVACY.md) · [Cómo contribuir](CONTRIBUTING.md)
+
+## Probar la CLI
+
+Necesitás Git, Node.js 24.12 o posterior de la serie 24 y npm 11. En Windows podés usar `npm.cmd` en lugar de `npm`.
+
+```sh
+git clone https://github.com/Tomrj4/app-gastos.git
+cd app-gastos
+npm ci
+npm run security:git
+npm run check
+npm run mp -- demo
+```
+
+La demo analiza dos filas ficticias, un pago y una devolución. Muestra las columnas reconocidas y los datos faltantes sin consultar servicios financieros.
+
+## Próximos pasos
+
+Primero, [validar Mercado Pago en Windows](docs/testing/mercado-pago-windows.md) y completar en privado la [matriz de cobertura](docs/testing/matriz-mp.md). Después, evaluar las fuentes de correo y la sincronización. La [hoja de ruta](ROADMAP.md) incluye una futura demo web con datos sintéticos.
+
+## Autoría
+
+[Tomás Roquinaj](https://github.com/Tomrj4) · Proyecto personal e independiente.

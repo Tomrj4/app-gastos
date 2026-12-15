@@ -14,3 +14,5 @@ try {
     if ($LASTEXITCODE -ne 1 -or $result.error -ne 'consulta_no_completada') { throw 'Falló el ingreso oculto' }
 } finally { $fake.Dispose() }
 Write-Output 'PowerShell OK'
+# El último caso espera código 1. Devolver éxito solo después de validar todos los casos.
+exit 0
