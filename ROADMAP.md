@@ -7,8 +7,9 @@
 - [x] Monorepo, controles locales, CI definida, CLI de reportes y contrato de correo.
 - [x] Documentar hipótesis, privacidad, arquitectura y límites de fuentes.
 - [x] Rutas de settlement_report contrastadas con OpenAPI. CLI con diagnóstico y prueba PowerShell preparada.
+- [x] Comprobar el acceso autenticado al listado de Mercado Pago. La prueba local obtuvo HTTP 200 en `GET /settlement_report/list`.
 - [ ] Confirmar con Mercado Pago el contrato de Otras operaciones y su disponibilidad para particulares antes de agregar una ruta.
-- [ ] Validar elegibilidad, costo, límites y ciclo de un reporte con cuenta personal argentina. Comparar las ocho clases de movimientos con la actividad real y medir retraso.
+- [ ] Validar costo, límites, generación, estado y descarga de un reporte con cuenta personal argentina. Comparar las ocho clases de movimientos con la actividad real y medir retraso.
 - [ ] Confirmar canal vigente de Prisma y contenido de resúmenes BBVA y Ualá. Registrar si existe adjunto procesable sin interacción y qué falta en QR y tarjeta.
 - [ ] Revisar la matriz con el titular. Decidir qué fuentes permiten autonomía suficiente. No habilitar la etapa siguiente automáticamente.
 

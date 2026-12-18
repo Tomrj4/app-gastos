@@ -1,6 +1,6 @@
-# Matriz de cobertura · 15 de diciembre de 2026
+# Matriz de cobertura · 18 de diciembre de 2026
 
-**Documentado** significa que una fuente oficial describe el canal. **Observado** indica antecedentes de plantillas sin verificación independiente. **Pendiente** requiere verificación en la cuenta. Ningún movimiento fue recuperado de una cuenta real en esta etapa.
+**Documentado** significa que una fuente oficial describe el canal. **Observado** indica antecedentes de plantillas sin verificación independiente. **Pendiente** requiere verificación en la cuenta. Una prueba local autenticada con una cuenta personal argentina devolvió HTTP 200 en `GET /settlement_report/list`. Hay evidencia de acceso al listado. La generación, la descarga y la cobertura de las ocho clases de movimientos siguen pendientes.
 
 | Entidad y movimiento                        | Canal candidato             | Evidencia y brecha                       | Qué contrastar                                                  |
 | ------------------------------------------- | --------------------------- | ---------------------------------------- | --------------------------------------------------------------- |
