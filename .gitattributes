@@ -1,0 +1,2 @@
+# Biome y los scripts usan LF, incluso con core.autocrlf=true.
+* text=auto eol=lf

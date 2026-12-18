@@ -2,7 +2,7 @@
 
 **Resultado:** base de desarrollo y prueba técnica local disponibles. La viabilidad de la captura autónoma sigue abierta. El repositorio contenía únicamente un README de la alternativa Android descartada. Se reemplazó por el proyecto web en etapa de validación.
 
-## Ejecución en el entorno de desarrollo
+## Validación local inicial
 
 | Control                                                  | Resultado                                                                                          |
 | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
@@ -24,13 +24,13 @@ Ver [control de exposición](../security/publicacion.md), [guía Windows](mercad
 ## Investigación y límites
 
 - Se consultaron fuentes oficiales fechadas en los documentos de [Mercado Pago](../integrations/mercado-pago.md), [Graph](../integrations/graph.md), [BBVA y Ualá](../integrations/bancos.md) e [infraestructura](../architecture/decisiones.md). La documentación regional web de Mercado Pago devolvió 403. La base contractual fue su OpenAPI oficial en GitHub.
-- Una consulta HTTP real sin autorización al listado de reportes devolvió 403. No permite distinguir restricción de red de denegación del servicio. No había token configurado. No se realizó ninguna operación autenticada, generación ni descarga real. Las ocho clases de Mercado Pago quedan sin verificar, así como límites y costo del producto para particulares.
+- En la exploración inicial, una consulta sin autorización devolvió 403. La primera prueba autenticada del titular se detalla más abajo. Los límites y el costo para cuentas personales siguen pendientes.
 - Ualá documenta envío del resumen de crédito y solicitud manual del extracto personal. BBVA menciona e-resumen, pero los avisos informados no detallan consumos. No se verificaron adjuntos ni Prisma vigente. Graph solo tiene diseño y contrato. Ver [matriz](../integrations/cobertura.md).
 - No se crearon cuentas, aplicaciones remotas, infraestructura, pagos, transferencias ni suscripciones. No se modificaron configuraciones de las entidades. No hay gasto contratado.
 
 ## Acciones requeridas del usuario
 
-1. Confirmar condiciones y costos. Ejecutar la [guía de Windows](mercado-pago-windows.md) localmente con una credencial autorizada. Nunca enviarla por chat.
+1. Repetir `check` con el cliente corregido. Confirmar condiciones y costos antes de solicitar un reporte. Ejecutar la [guía de Windows](mercado-pago-windows.md) localmente con una credencial autorizada. Nunca enviarla por chat.
 2. Comparar en privado la actividad con la [matriz](matriz-mp.md). Compartir únicamente JSON de diagnose y conclusiones sin detalles financieros.
 
 ## Recomendación
@@ -39,6 +39,14 @@ Confirmar primero la cobertura de la cuenta personal. Si aparece una brecha, ver
 
 ## Corrección de la integración continua
 
-En la [ejecución de 33a4e8c](https://github.com/Tomrj4/app-gastos/actions/runs/49624103249) el job check pasó. El job windows imprimió PowerShell OK pero terminó con código 1. El último caso negativo verifica precisamente ese código y el ejecutor de Actions propaga el último valor de LASTEXITCODE. Se reprodujo con `pwsh -NoProfile -Command './scripts/Test-MpReport.ps1; exit $LASTEXITCODE'`. Ahora el script devuelve 0 al completar todas las comprobaciones. Los fallos de las aserciones mantienen el error terminante. No se cambió el workflow ni se omitieron pruebas.
+En la [ejecución de 33a4e8c](https://github.com/Tomrj4/app-gastos/actions/runs/49624103249) el job check pasó. El job windows imprimió PowerShell OK pero terminó con código 1. El último caso negativo verifica precisamente ese código y el ejecutor de Actions propaga el último valor de LASTEXITCODE. Se reprodujo con `pwsh -NoProfile -Command './scripts/Test-MpReport.ps1; exit $LASTEXITCODE'`. Ahora el script devuelve 0 al completar todas las comprobaciones. Los fallos de las aserciones mantienen el error terminante.
 
 La [revisión de publicación](../security/publicacion.md) recoge la auditoría y las propuestas de configuración del repositorio.
+
+## Primera prueba autenticada y corrección · 18 de diciembre de 2026
+
+El titular informó que PowerShell 7 en Windows pasó TypeScript, Biome, las 47 pruebas iniciales, la demo y el asistente. La CLI recibió HTTP 404 en GET base. Un GET directo a `/v1/account/settlement_report/list` con el mismo token recibió HTTP 200. Esta intervención usó respuestas simuladas para probar listado, búsqueda paginada, generación, estado y descarga. Falta observar reportes generados, descargar un CSV real y comprobar la cobertura de movimientos. [Contrato regional y diferencias con OpenAPI](../integrations/mercado-pago.md).
+
+El checkout de Windows con `core.autocrlf=true` había provocado 36 errores de formato. Se fijó LF en Git y Biome. Ahora el job Windows ejecuta TypeScript, Biome y Vitest además del asistente de PowerShell. El job Linux conserva sus controles.
+
+La prueba manual puede retomarse desde `check`. Verificá `list` y `search` antes de solicitar un reporte en la misma sesión. [Comandos y tratamiento de los IDs en Windows](mercado-pago-windows.md).
