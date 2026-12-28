@@ -1,6 +1,6 @@
 # Seguridad
 
-El alcance actual incluye la CLI de reportes, su asistente de PowerShell, el procesamiento de CSV y la integración continua. El titular verificó acceso real al listado y la búsqueda. La generación y descarga por API siguen en evaluación. La CLI limita los destinos y las operaciones permitidas, pero una credencial de producción puede tener permisos adicionales fuera de ella.
+El alcance actual incluye la CLI de reportes, su asistente de PowerShell, el procesamiento de CSV y la integración continua. El titular verificó el listado, la búsqueda y la descarga por nombre. La generación por API sigue en evaluación. La CLI limita los destinos y las operaciones permitidas, pero una credencial de producción puede tener permisos adicionales fuera de ella.
 
 ## Comunicar una vulnerabilidad
 

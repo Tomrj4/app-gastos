@@ -1,6 +1,6 @@
 # Hoja de ruta
 
-**Prioridad inmediata** · Validar la lectura del reporte existente de Mercado Pago con la [guía local](docs/testing/mercado-pago-windows.md) y determinar si la programación del proveedor permite prescindir del POST puntual.
+**Prioridad inmediata** · Reproducir en la CLI la descarga por nombre ya validada en PowerShell con la [guía local](docs/testing/mercado-pago-windows.md) y determinar si la programación del proveedor permite prescindir del POST puntual.
 
 ## 1 · Verificar la información disponible
 
@@ -9,8 +9,10 @@
 - [x] Rutas de settlement_report contrastadas con OpenAPI. CLI con diagnóstico y prueba PowerShell preparada.
 - [x] Comprobar el acceso autenticado al listado de Mercado Pago. La prueba local obtuvo HTTP 200 en `GET /settlement_report/list`.
 - [x] Confirmar búsqueda autenticada y obtención manual de un CSV de siete días desde el panel. Probar detalle anidado y CSV local con datos inventados.
-- [ ] Verificar la relación entre IDs y la descarga por API sin regenerar. Identificar los formatos reales de archivos y el esquema de listado durante la preparación si se presenta de nuevo.
-- [ ] Consultar la programación existente en modo lectura. Confirmar con el proveedor el 404 del POST, permisos, cuotas, costos y viabilidad de reportes programados para particulares.
+- [x] Verificar por API el detalle con JSON y CSV, la búsqueda por nombre exacto y la descarga. El titular confirmó que el SHA-256 coincide con el archivo del panel.
+- [x] Consultar la programación en modo lectura y distinguir la frecuencia configurada de la activación.
+- [ ] Probar `resolve` y `analyze` con selección explícita en Windows. Confirmar la representación de `report.status` y el motivo de `archivo_ambiguo` en `entry` si vuelve a ocurrir.
+- [ ] Aclarar el vínculo entre identificadores y observar el listado durante la preparación si se presenta otra oportunidad. Confirmar el 404 del POST, permisos, cuotas, costos y viabilidad de reportes programados para particulares.
 - [ ] Contrastar las ocho clases con la actividad oficial, incluidas tarjetas vinculadas. Medir retrasos, colisiones de referencias y solapamientos antes de deduplicar.
 - [ ] Evaluar el aporte del [contrato de Otras operaciones](docs/integrations/mercado-pago.md) para brechas comprobadas y confirmar habilitación antes de integrar.
 - [ ] Confirmar canal vigente de Prisma y contenido de resúmenes BBVA y Ualá. Registrar si existe adjunto procesable sin interacción y qué falta en QR y tarjeta.

@@ -1,6 +1,16 @@
 # Informe de etapa 1
 
-## Adaptación a la prueba real · 28 de diciembre de 2026
+## Descarga por nombre exacto · 28 de diciembre de 2026
+
+**Comprobado por el titular en producción.** El listado y la lectura de programación funcionaron. El detalle de la tarea devolvió `available`, un ID distinto del consultado, un JSON y un CSV. Al filtrar `/search` por el nombre exacto del CSV apareció un único reporte con ID, `processed` y `CSV`. La descarga directa por la ruta oficial devolvió HTTP 200, `text/csv` y un archivo no vacío. El SHA-256 coincidió con el de la copia del panel. No se publican nombres, identificadores, huellas ni configuración privada.
+
+**Investigación.** Con el cliente anterior se reprodujo `esquema_incompatible` en `status` usando una cadena interna vacía o con espacios. El valor real todavía podría ser nulo. Además, el selector anterior rechazaba la extensión complementaria `.json`. Para `entry` el mensaje anterior agrupaba varias causas de ambigüedad. El nuevo [diagnóstico por motivo](../integrations/mercado-pago.md#ambigüedad-de-entry) permite diferenciarlas sin publicar la paginación.
+
+**Pruebas de la CLI.** Pasaron 95 pruebas de Vitest, TypeScript y Biome. También se ejecutó el asistente de PowerShell con una credencial ficticia y respuestas simuladas para `diagnose status`, `resolve`, `analyze` y `diagnose entry`. El transporte sintético reproduce la selección explícita y verifica la secuencia de GET por tarea, nombre exacto y archivo. Se comprobó que el cliente rechaza páginas incompletas, nombres o formatos incompatibles, resultados adicionales y cambios del ID elegido. No se usaron credenciales de Mercado Pago ni archivos del titular.
+
+**Próximo contraste.** Ejecutar `diagnose status`, `resolve` y `analyze` con el mismo reporte según la [guía de Windows](mercado-pago-windows.md). La coincidencia de archivos acredita esa descarga concreta. Quedan abiertas la validación del cliente actualizado en producción, la relación entre IDs, la generación puntual o programada y la [cobertura por clase](matriz-mp.md).
+
+## Primera adaptación del detalle anidado · 28 de diciembre de 2026
 
 **Conclusión.** Se comprobó que el panel permite acceder a movimientos de una cuenta personal argentina. Todavía falta demostrar que el flujo por API permite recuperarlos de forma periódica y con cobertura suficiente.
 
@@ -15,9 +25,7 @@
 
 La [CI en Linux y Windows](https://github.com/Tomrj4/app-gastos/actions/workflows/ci.yml) comprueba el código sin credenciales. El estado de cada revisión se consulta en los checks del PR. No se hicieron solicitudes autenticadas reales ni se modificaron cuentas en esta intervención.
 
-**Pendiente de verificación manual.** Resolver la relación entre identificadores, el listado en preparación, los formatos de `files`, el MIME y la equivalencia del nombre con `file_name`. Verificar habilitación y costo de la programación y consultar el 404 con soporte. La existencia de una configuración previa o de permisos diferentes por operación son hipótesis. La clave de deduplicación y la cobertura por clase quedan abiertas.
-
-**Siguiente prueba.** Seguir la [guía de Windows](mercado-pago-windows.md) con el mismo reporte y completar la [matriz](matriz-mp.md) en privado. El procedimiento no requiere generar otro reporte.
+En esta primera ronda quedaban por comprobar los formatos, el MIME y la equivalencia del nombre con `file_name`. La ronda de descarga por nombre documentada arriba aportó esa evidencia para el reporte existente. El listado en preparación y la clave de deduplicación siguen sin verificar.
 
 ## Antecedentes · 15 de diciembre de 2026
 

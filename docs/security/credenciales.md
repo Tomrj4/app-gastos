@@ -24,8 +24,9 @@ hasta='2026-01-10T23:59:59-03:00'
 npm run mp -- list
 npm run mp -- diagnose status ID_DE_TAREA
 npm run mp -- search "$desde" "$hasta"
-# Solo para un ID inequívoco obtenido en search
-npm run mp -- entry ID_DE_REPORTE "$desde" "$hasta"
+# Para un detalle anidado con un único CSV, verificar y elegir el reporte en privado
+npm run mp -- resolve ID_DE_TAREA
+npm run mp -- analyze ID_DE_TAREA ID_DE_REPORTE
 npm run mp -- schedule-info
 unset MP_ACCESS_TOKEN
 ```

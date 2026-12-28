@@ -1,6 +1,6 @@
 # Matriz de cobertura · 28 de diciembre de 2026
 
-**Documentado** significa que una fuente oficial describe el canal. **Observado** indica antecedentes de plantillas sin verificación independiente. **Pendiente** requiere verificación en la cuenta. El titular validó listado y búsqueda con una cuenta personal argentina. Obtuvo desde el panel un CSV con movimientos positivos y negativos, sin comercio ni descripción. El único tipo observado fue `SETTLEMENT`. Quedan pendientes la generación y descarga por API y el contraste de las ocho clases.
+**Documentado** significa que una fuente oficial describe el canal. **Observado** indica antecedentes de plantillas sin verificación independiente. **Pendiente** requiere verificación en la cuenta. El titular validó listado y búsqueda con una cuenta personal argentina. Obtuvo desde el panel un CSV con movimientos positivos y negativos, sin comercio ni descripción. El único tipo observado fue `SETTLEMENT`. El CSV descargado por API coincidió con el del panel. Quedan pendientes la generación por API y el contraste de las ocho clases.
 
 | Entidad y movimiento                        | Canal candidato             | Evidencia y brecha                       | Qué contrastar                                                  |
 | ------------------------------------------- | --------------------------- | ---------------------------------------- | --------------------------------------------------------------- |

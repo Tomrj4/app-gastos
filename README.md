@@ -22,7 +22,7 @@ Un servicio en el servidor sincronizará las fuentes autorizadas incluso con el 
 | Etapa         | Alcance                                                                                                                                                     |
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Implementado  | Monorepositorio, cliente de terminal (CLI) de reportes, análisis de CSV en memoria, diagnóstico anonimizado, pruebas automáticas y controles de publicación |
-| En validación | Listado y búsqueda autorizados. CSV obtenido desde el panel. Generación y descarga por API y cobertura personal pendientes de validación                    |
+| En validación | Descarga por API verificada por el titular con el mismo CSV del panel. Faltan la generación por API y el contraste de cobertura personal                    |
 | Planificado   | Microsoft Graph, sincronización programada, persistencia, conciliación, categorización, panel web y aplicación web progresiva (PWA)                         |
 
 ## Integraciones
@@ -42,7 +42,7 @@ Las cajas verdes de borde continuo muestran el código disponible. Las de borde 
 
 ```mermaid
 flowchart TD
-  MP["API de Mercado Pago · listado verificado"] --> CLI["Cliente de reportes"]
+  MP["API de Mercado Pago · descarga verificada"] --> CLI["Cliente de reportes"]
   CLI --> CSV["Análisis CSV y diagnóstico"]
   MP --> Sync["Sincronización programada"]
   Mail["Avisos bancarios vía Graph"] --> Sync

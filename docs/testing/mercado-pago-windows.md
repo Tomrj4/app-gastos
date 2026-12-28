@@ -61,25 +61,26 @@ if (!$token.Length) { throw 'Token vacío' }
 
 Esperá `listado autorizado`. Solo si identificás la fila del reporte existente usá su `id` de tarea en el paso 4. `report_id` puede estar vacío. Ante fallo de esquema usá `diagnose list` en el paso 6. Ante 401, 403 o 429 detené las consultas y revisá el [tratamiento de errores](../integrations/mercado-pago.md).
 
-## 4. Inspeccionar el detalle
+## 4. Verificar el detalle y obtener el ID del reporte
 
 ```powershell
 $tarea = Read-Host 'ID de tarea tomado de list'
-& $cli -Token $token -CommandArgs @('status',$tarea)
 & $cli -Token $token -CommandArgs @('diagnose','status',$tarea)
+if ($LASTEXITCODE) { throw 'Revisá el diagnóstico y pasá al cierre' }
 ```
 
-En el contrato anidado, `coincideId=false` impide descargar por tarea, incluso con `estado=available`. Pasá al paso 5. También usá la búsqueda independiente si el estado interno es desconocido, el nombre no se confirma o hay ambigüedad. No copies enlaces, ni uses el ID del detalle como ID de búsqueda.
-
-Si la tarea plana está `processed` o `done`, o el detalle anidado coincide y muestra `available` con `csv=unico` y sin estado interno incompatible, podés probar esta vía. Si funciona, pasá al paso 6.
+Para el caso observado, buscá `contrato=anidado`, `estado=available` y `csv=unico`. El campo `sinEstadoInterno` distingue `ausente`, `nulo` y `vacio`. Un JSON complementario es compatible. Si el estado interno es desconocido, está en proceso o informa un fallo, detenete. Para una tarea **plana** procesada, usá únicamente `& $cli -Token $token -CommandArgs @('analyze',$tarea)` y pasá al cierre.
 
 ```powershell
-& $cli -Token $token -CommandArgs @('analyze',$tarea)
+& $cli -Token $token -CommandArgs @('resolve',$tarea)
+if ($LASTEXITCODE) { throw 'No hay un CSV verificado. Pasá al paso 6.' }
 ```
 
-## 5. Descargar por búsqueda independiente y analizar en memoria
+`resolve` lee el detalle y busca el nombre exacto del CSV sin descargarlo. Para el reporte del panel se espera `status=processed` y `format=CSV`. El campo **`idReporte` es privado** y pertenece al resultado de esa búsqueda. Aunque `coincideId=false`, podés seleccionar explícitamente ese reporte. Nunca uses el ID de tarea o `report.id` como sustituto.
 
-Tomá el inicio y fin **del período que figura en el panel**, con su zona, en formato `AAAA-MM-DDTHH:mm:ss-03:00` si corresponde. No uses la fecha de creación ni los últimos siete días desde hoy.
+## 5. Seleccionar y descargar en memoria
+
+Si necesitás comprobar a qué período corresponde el candidato, contrastá su ID con una búsqueda independiente por las fechas **del reporte ya generado**, en formato `AAAA-MM-DDTHH:mm:ss-03:00` si corresponde. Este bloque es opcional.
 
 ```powershell
 $desde = Read-Host 'Inicio ISO 8601 con zona'
@@ -87,28 +88,40 @@ $hasta = Read-Host 'Fin ISO 8601 con zona'
 & $cli -Token $token -CommandArgs @('search',$desde,$hasta,'0','30')
 ```
 
-Si hay más páginas, repetí con offset `30`, `60` y así sucesivamente según `paging`. Solo si identificás de forma inequívoca el reporte disponible y compatible con CSV, usá su **ID de search**. Si quedan varios candidatos o faltan resultados, conservá el análisis local del paso 2.
+Si hay más páginas, avanzá el offset según `paging`. Si no podés identificar el reporte, usá la copia local del paso 2. Si lo reconocés, ingresá el `idReporte` del paso 4 cuando se te pida. Evitá automatizar la selección.
 
 ```powershell
-$reporte = Read-Host 'ID del reporte identificado en search'
-& $cli -Token $token -CommandArgs @('entry',$reporte,$desde,$hasta)
+$reporte = Read-Host 'ID del reporte verificado que elegís descargar'
+if ([string]::IsNullOrWhiteSpace($reporte)) { throw 'Selección cancelada' }
+& $cli -Token $token -CommandArgs @('analyze',$tarea,$reporte)
+if ($LASTEXITCODE) { throw 'Descarga interrumpida. Pasá al paso 6.' }
 ```
 
-Compará los agregados privados con el archivo local. La igualdad de recuentos por sí sola no prueba identidad ni cobertura.
+La CLI vuelve a leer la tarea y busca con `file_name`. Solo descarga si encuentra un resultado único, disponible, con el mismo nombre, formato CSV y el ID seleccionado. No vuelve a buscar por ID. Compará los agregados privados con el paso 2. La CLI no guarda el archivo ni imprime su hash.
 
-## 6. Diagnóstico y programación
+## 6. Diagnóstico opcional y programación
+
+Si falla la verificación por nombre, obtené un diagnóstico sin descargar el archivo.
 
 ```powershell
-& $cli -Token $token -CommandArgs @('diagnose','list')
-if ($desde -and $hasta) {
-    & $cli -Token $token -CommandArgs @('diagnose','search',$desde,$hasta)
+& $cli -Token $token -CommandArgs @('diagnose','resolve',$tarea)
+```
+
+Si falló la descarga, `& $cli -Token $token -CommandArgs @('diagnose','analyze',$tarea,$reporte)` repite la operación de lectura. Para investigar un fallo anterior de `entry`, usá el bloque siguiente **solo si querés repetir esa consulta por ID** y con el mismo período de la prueba original. Si la consulta original fue sin fechas, usá `& $cli -Token $token -CommandArgs @('diagnose','entry',$reporte)`. Puede descargar de nuevo si la búsqueda tiene éxito. No es un paso del flujo por nombre.
+
+```powershell
+if ($reporte -and $desde -and $hasta) {
+    & $cli -Token $token -CommandArgs @('diagnose','entry',$reporte,$desde,$hasta)
 }
+```
+
+Ante `archivo_ambiguo`, revisá `motivo` en la [tabla de diagnóstico](../integrations/mercado-pago.md#ambigüedad-de-entry). No elijas la primera fila ni cambies de ID para forzar una descarga.
+
+```powershell
 & $cli -Token $token -CommandArgs @('schedule-info')
 ```
 
-`schedule-info` lee `GET /config`. Revisá en privado `programado` y `frecuencia` (diaria, semanal o mensual). Si ya estaba activo, contrastá con la programación visible en el panel y buscá un período ya generado. Si está inactivo o la consulta falla, dejalo así. La frecuencia por sí sola no confirma activación.
-
-Compartí únicamente el JSON de `diagnose` tras revisarlo. Si necesitás diagnosticar **una** lectura concreta, anteponé `'diagnose',` a los argumentos del comando, por ejemplo `& $cli -Token $token -CommandArgs @('diagnose','entry',$reporte,$desde,$hasta)`. Esto repite el GET y puede volver a descargar el archivo. No compartas capturas, errores crudos ni la sesión completa.
+Este GET de configuración ya funcionó en la prueba del titular. Una frecuencia configurada no implica programación activa. Dejá los ajustes como están. Compartí únicamente el JSON de `diagnose` tras revisarlo. Nunca publiques los IDs, el CSV, su hash, la salida de `resolve` o `schedule-info` ni la sesión completa.
 
 ## 7. Cerrar y contrastar
 
