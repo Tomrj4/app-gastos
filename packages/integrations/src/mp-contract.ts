@@ -4,7 +4,9 @@ export const id = z.union([
   z.string().regex(/^(?!APP_USR-|TEST-)[A-Za-z0-9_-]{1,128}$/i),
   z.number().int().nonnegative().transform(String),
 ]);
-export const filename = z.string().regex(/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]{0,240}\.(csv|xlsx)$/i);
+const attachmentName = z.string().regex(/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]{0,240}\.(csv|xlsx|json)$/i);
+// Los adjuntos complementarios nunca son destinos de descarga.
+export const filename = attachmentName.regex(/\.csv$/i);
 const format = z.enum(["CSV", "XLSX"]);
 const taskStatus = z.enum([
   "pending",
@@ -63,12 +65,12 @@ const nested = z.object({
     status: z
       .string()
       .trim()
-      .min(1)
       .max(128)
       .nullish()
-      .transform((value) =>
-        value == null ? null : (reportStatus.safeParse(value).data ?? ("desconocido" as const)),
-      ),
+      .transform((value) => {
+        if (!value) return value;
+        return reportStatus.safeParse(value).data ?? "desconocido";
+      }),
   }),
   files: z.array(metadata).nullish(),
   // Evitar elegir entre dos fuentes de archivos o identificadores contradictorias.
@@ -86,8 +88,10 @@ export function ready(status: string) {
 
 function fileFormat(file: z.infer<typeof metadata>) {
   if (!file.name) return "sin_nombre";
-  if (!filename.safeParse(file.name).success) return "nombre_inseguro";
+  if (!attachmentName.safeParse(file.name).success) return "nombre_inseguro";
   const type = file.type?.split(";", 1)[0]?.trim().toLowerCase();
+  if (type === "json" || type === "application/json")
+    return /\.json$/i.test(file.name) ? "JSON" : "conflicto";
   if (type === "csv" || type === "text/csv" || type === "application/csv")
     return /\.csv$/i.test(file.name) ? "CSV" : "conflicto";
   if (
@@ -102,7 +106,9 @@ function fileFormat(file: z.infer<typeof metadata>) {
 export function selectCsv(files: NestedDetail["files"]) {
   const entries = (files ?? []).map((file) => ({ name: file.name, format: fileFormat(file) }));
   const hayXlsx = entries.some((entry) => entry.format === "XLSX");
-  const unknown = entries.find((entry) => entry.format !== "CSV" && entry.format !== "XLSX");
+  const unknown = entries.find(
+    (entry) => entry.format !== "CSV" && entry.format !== "XLSX" && entry.format !== "JSON",
+  );
   const csv = entries.filter((entry) => entry.format === "CSV");
   const selection =
     unknown?.format ?? (csv.length > 1 ? "ambiguo" : csv.length ? "unico" : "ausente");

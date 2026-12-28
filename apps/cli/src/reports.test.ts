@@ -6,7 +6,7 @@ const base = "https://api.mercadopago.com/v1/account/settlement_report";
 const token = "ficticio";
 const csv = { name: "informe.CSV", type: "text/csv", url: "https://example.invalid/otro.csv" };
 const xlsx = { name: "segundo.xlsx", type: "XLSX", last_download_date: null };
-// Formatos y estado interno sintéticos. No se conocen los valores reales.
+// Variantes sintéticas de los metadatos, sin datos de cuentas.
 const detail = {
   id: "detalle-2",
   status: "available",
@@ -16,7 +16,16 @@ const detail = {
   event: null,
   notifiers: [{ data: "privado" }],
 };
-const entry = { id: "entrada-4", status: "available", file_name: csv.name };
+const entry = { id: "entrada-4", status: "available", file_name: csv.name, format: "CSV" };
+const panel = {
+  ...detail,
+  report: { id: "interno-3", status: "" },
+  files: [
+    { type: "json", name: "auxiliar.json", url: "https://example.invalid/privado" },
+    { ...csv, type: "csv" },
+  ],
+};
+const processed = { ...entry, status: "processed" };
 function search(results: unknown[]) {
   return Response.json({ results, paging: { total: results.length, offset: 0, limit: 30 } });
 }
@@ -44,6 +53,84 @@ it("inspecciona el detalle sin equiparar IDs aun si report.id coincide con la ta
     error: "identidad_diferente",
   });
   expect(transport.mock.calls.map(([url]) => url)).toEqual(Array(2).fill(`${base}/task/tarea-1`));
+});
+
+it("distingue las variantes sin estado interno y reconoce el CSV junto al JSON", async () => {
+  for (const [status, kind] of [
+    [undefined, "ausente"],
+    [null, "nulo"],
+    ["", "vacio"],
+    ["  ", "vacio"],
+  ] as const) {
+    const transport = vi.fn<typeof fetch>().mockResolvedValue(
+      Response.json({
+        ...panel,
+        report: { ...panel.report, status },
+      }),
+    );
+    expect(await diagnose(["status", "tarea-1"], token, transport)).toEqual({
+      ok: true,
+      comando: "status",
+      contrato: "anidado",
+      estado: "available",
+      estadoInterno: null,
+      sinEstadoInterno: kind,
+      coincideId: false,
+      csv: "unico",
+      hayXlsx: false,
+    });
+  }
+});
+
+it("resuelve y descarga el CSV por nombre con selección explícita sin consultar por ID", async () => {
+  const transport = vi
+    .fn<typeof fetch>()
+    .mockResolvedValueOnce(Response.json(panel))
+    .mockResolvedValueOnce(search([processed]))
+    .mockResolvedValueOnce(Response.json(panel))
+    .mockResolvedValueOnce(search([processed]))
+    .mockResolvedValueOnce(
+      new Response("TYPE;AMOUNT\nSETTLEMENT;-2.51", { headers: { "content-type": "text/csv" } }),
+    );
+  expect(await run(["resolve", "tarea-1"], token, transport)).toEqual({
+    idReporte: processed.id,
+    status: "processed",
+    format: "CSV",
+  });
+  expect(await run(["analyze", "tarea-1", processed.id], token, transport)).toMatchObject({
+    filas: 1,
+  });
+  const lookup = [`${base}/task/tarea-1`, `${base}/search?file_name=informe.CSV`];
+  expect(transport.mock.calls.map(([url]) => url)).toEqual([
+    ...lookup,
+    ...lookup,
+    `${base}/informe.CSV`,
+  ]);
+  transport.mockResolvedValueOnce(Response.json(panel)).mockResolvedValueOnce(search([processed]));
+  expect(await diagnose(["resolve", "tarea-1"], token, transport)).toEqual({
+    ok: true,
+    comando: "resolve",
+    estado: "processed",
+  });
+});
+
+it("no descarga sin selección o si el ID devuelto por nombre cambia", async () => {
+  const transport = vi
+    .fn<typeof fetch>()
+    .mockResolvedValueOnce(Response.json(panel))
+    .mockResolvedValueOnce(Response.json(panel))
+    .mockResolvedValueOnce(search([{ ...processed, id: "otro-reporte" }]));
+  for (const args of [
+    ["analyze", "tarea-1"],
+    ["analyze", "tarea-1", processed.id],
+  ]) {
+    expect(await diagnose(args, token, transport)).toEqual({
+      comando: "analyze",
+      ok: false,
+      error: "identidad_diferente",
+    });
+  }
+  expect(transport).toHaveBeenCalledTimes(3);
 });
 
 it("confirma el nombre exacto con search, omite XLSX y descarta la URL del CSV", async () => {
@@ -75,6 +162,7 @@ it.each([
   [{ status: "processing" }, "no_disponible"],
   [{ report: { ...detail.report, status: "failed" } }, "no_disponible"],
   [{ files: null }, "archivo_ausente"],
+  [{ files: [csv, { name: "otro.csv", type: "json" }] }, "archivo_no_admitido"],
   [{ files: [csv, { ...csv, name: "otro.csv" }] }, "archivo_ambiguo"],
   [{ files: [{ ...csv, type: "xlsx" }] }, "archivo_no_admitido"],
   [{ files: [csv, { name: "otro.csv", type: "no-confirmado" }] }, "archivo_no_admitido"],
@@ -94,11 +182,14 @@ it.each([
   expect(transport).toHaveBeenCalledTimes(1);
 });
 
-it("no descarga si la búsqueda devuelve otro nombre, varios candidatos o un archivo vencido", async () => {
+it("exige un único resultado disponible con el nombre y formato exactos", async () => {
   for (const entries of [
     [{ ...entry, file_name: "informe.csv" }],
     [entry, { ...entry, id: "otra-entrada" }],
     [{ ...entry, status: "expired" }],
+    [entry, { ...entry, id: "otra-entrada", file_name: "distinto.csv" }],
+    [{ ...entry, format: null }],
+    [{ ...entry, format: "XLSX" }],
   ]) {
     const transport = vi
       .fn<typeof fetch>()
@@ -106,6 +197,30 @@ it("no descarga si la búsqueda devuelve otro nombre, varios candidatos o un arc
       .mockResolvedValueOnce(search(entries));
     await expect(run(["analyze", detail.id], token, transport)).rejects.toThrow();
     expect(transport).toHaveBeenCalledTimes(2);
+  }
+});
+
+it("diagnostica la ambigüedad de entry sin exponer la página ni descargar", async () => {
+  for (const [results, offset, total, motivo] of [
+    [[entry], 1, 1, "offset_no_inicial"],
+    [[entry], 0, 2, "pagina_incompleta"],
+    [[entry], 0, 0, "paginacion_inconsistente"],
+    [[entry, entry], 0, 2, "coincidencias_multiples"],
+    [[entry, { ...entry, id: "otro" }], 0, 2, "coincidencias_multiples"],
+  ] as const) {
+    const transport = vi.fn<typeof fetch>().mockResolvedValue(
+      Response.json({
+        results,
+        paging: { total, offset, limit: 30 },
+      }),
+    );
+    expect(await diagnose(["entry", entry.id], token, transport)).toEqual({
+      comando: "entry",
+      ok: false,
+      error: "archivo_ambiguo",
+      motivo,
+    });
+    expect(transport).toHaveBeenCalledTimes(1);
   }
 });
 

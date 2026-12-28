@@ -1,4 +1,4 @@
-import { ReportError, ReportHttpError } from "@gastos/integrations/mp";
+import { AmbiguousReportError, ReportError, ReportHttpError } from "@gastos/integrations/mp";
 import { CsvError } from "@gastos/parsers/settlement";
 import { run } from "./cli.ts";
 
@@ -11,6 +11,7 @@ const commands = [
   "list",
   "search",
   "status",
+  "resolve",
   "analyze",
   "entry",
 ];
@@ -45,6 +46,7 @@ export async function diagnose(args: string[], token?: string, transport?: typeo
         contrato: output.contrato,
         estado: output.status,
         estadoInterno: output.estadoInterno,
+        sinEstadoInterno: output.sinEstadoInterno,
         coincideId: output.coincideId,
         csv: output.csv,
         hayXlsx: output.hayXlsx,
@@ -53,6 +55,8 @@ export async function diagnose(args: string[], token?: string, transport?: typeo
     return success;
   } catch (error) {
     if (error instanceof ReportHttpError) return { ...base, ok: false, http: error.status };
+    if (error instanceof AmbiguousReportError)
+      return { ...base, ok: false, error: error.code, motivo: error.reason };
     if (error instanceof ReportError)
       return { ...base, ok: false, error: error.code, ...(error.field && { campo: error.field }) };
     return {
