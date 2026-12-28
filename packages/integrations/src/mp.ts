@@ -5,27 +5,43 @@ const id = z.union([
   z.string().regex(/^(?!APP_USR-|TEST-)[A-Za-z0-9_-]{1,128}$/i),
   z.number().int().nonnegative().transform(String),
 ]);
-const filename = z.string().regex(/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]{0,240}\.csv$/i);
+const filename = z.string().regex(/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]{0,240}\.(csv|xlsx)$/i);
+const format = z.enum(["CSV", "XLSX"]);
+const taskStatus = z.enum([
+  "pending",
+  "processing",
+  "processed",
+  "failed",
+  "deleted",
+  // Estados publicados en el OpenAPI de GitHub.
+  "in_progress",
+  "done",
+]);
 const task = z.object({
   id,
-  status: z.enum(["pending", "in_progress", "done", "failed"]),
-  download_url: z.string().nullish(),
-  file_name: filename.nullish(),
-});
-const entry = z.object({
-  id,
-  status: z.enum(["available", "expired"]),
-  // Los alias de otros reportes no deben bloquear la prueba de acceso.
-  // Se valida el nombre del archivo seleccionado antes de cualquier descarga.
+  status: taskStatus,
+  report_id: id.nullish(),
+  format: format.nullish(),
+  // El nombre se valida en el momento de descargar.
   file_name: z.string().nullish(),
 });
-const list = z.union([
-  z.object({
-    results: z.array(entry),
-    paging: z.object({ total: z.number().int().nonnegative() }).partial().optional(),
+const listEntry = task.extend({ status: taskStatus.nullish() });
+const searchEntry = z.object({
+  id,
+  status: z.enum([...taskStatus.options, "available", "expired"]),
+  format: format.nullish(),
+  file_name: z.string().nullish(),
+});
+const offset = z.number().int().min(0).max(10000);
+const limit = z.number().int().min(1).max(500);
+const searchResponse = z.object({
+  results: z.array(searchEntry),
+  paging: z.object({
+    total: z.number().int().nonnegative(),
+    limit,
+    offset,
   }),
-  z.array(entry).transform((results) => ({ results, paging: undefined })),
-]);
+});
 const instant = z.iso.datetime({ offset: true }).refine((s) => Number.isFinite(Date.parse(s)));
 const range = z
   .tuple([instant, instant])
@@ -87,7 +103,7 @@ export function createReports(token: string | undefined, transport: typeof fetch
     "Falta MP_ACCESS_TOKEN o su formato es inválido.",
   );
   // Ningún argumento del usuario elige destino, método, cabeceras ni campos del POST.
-  type Query = "" | `/task/${string}` | `/search?${string}`;
+  type Query = "/list" | `/task/${string}` | `/search?${string}`;
   type Operation =
     | { kind: "query"; path: Query }
     | { kind: "generate"; period: ReturnType<typeof period> }
@@ -113,9 +129,11 @@ export function createReports(token: string | undefined, transport: typeof fetch
         redirect: "error",
         signal: AbortSignal.timeout(30000),
       });
-      if (!response.ok) {
+      const expectedStatus = operation.kind === "generate" ? 202 : 200;
+      if (response.status !== expectedStatus) {
         await response.body?.cancel();
         const hints: Record<number, string> = {
+          203: "El proveedor no creó el reporte. Revisá el rango y el listado antes de volver a solicitarlo.",
           400: "Revisá el período y requisitos del reporte.",
           401: "Revisá la credencial.",
           403: "Revisá permisos y habilitación de la cuenta.",
@@ -144,81 +162,131 @@ export function createReports(token: string | undefined, transport: typeof fetch
       );
     }
   }
-  async function json(path: Query, body?: ReturnType<typeof period>): Promise<unknown> {
-    const text = await request(body ? { kind: "generate", period: body } : { kind: "query", path });
+  async function json(operation: Exclude<Operation, { kind: "download" }>): Promise<unknown> {
+    const text = await request(operation);
     try {
       return JSON.parse(text);
     } catch {
       throw new ReportError("Respuesta JSON inválida.");
     }
   }
-  async function status(taskId: string) {
-    const safe = validate(id, taskId, "ID de tarea inválido.");
-    if (safe === secret) throw new ReportError("ID de tarea inválido.");
-    const result = validate(task, await json(`/task/${safe}`));
-    if (result.id !== safe) throw new ReportError("La tarea devuelta no coincide.");
-    return result;
-  }
-  async function listing(path: "" | `/search?${string}`) {
-    const page = validate(list, await json(path));
-    if (page.results.some((r) => r.id === secret)) throw new ReportError("ID de reporte inválido.");
-    return page;
-  }
-  function searchPage(begin: string, end: string) {
-    return listing(`/search?${new URLSearchParams(period(begin, end))}`);
+  function allowedId(value: string | undefined | null, message: string) {
+    if (value === secret) throw new ReportError(message);
   }
 
-  function summarize(page: z.infer<typeof list>) {
+  function taskSummary(item: z.infer<typeof listEntry>) {
+    allowedId(item.id, "ID de tarea inválido.");
+    allowedId(item.report_id, "ID de reporte inválido.");
     return {
-      reportes: page.results.map(({ id, status }) => ({ id, status })),
-      total: page.paging?.total,
+      id: item.id,
+      status: item.status ?? undefined,
+      report_id: item.report_id,
+      format: item.format ?? undefined,
     };
   }
 
-  function availableFile(page: z.infer<typeof list>, reportId: string) {
-    const matches = page.results.filter((r) => r.id === reportId && r.status === "available");
-    const name = matches.length === 1 ? matches[0]?.file_name : undefined;
-    if (!name)
-      throw new ReportError("No hay archivo inequívoco para el ID en la página consultada.");
-    return name;
+  async function status(taskId: string) {
+    const safe = validate(id, taskId, "ID de tarea inválido.");
+    allowedId(safe, "ID de tarea inválido.");
+    const result = validate(task, await json({ kind: "query", path: `/task/${safe}` }));
+    if (result.id !== safe) throw new ReportError("La tarea devuelta no coincide.");
+    allowedId(result.report_id, "ID de reporte inválido.");
+    return result;
   }
+
+  async function listing() {
+    const items = validate(z.array(listEntry), await json({ kind: "query", path: "/list" }));
+    return items.map(taskSummary);
+  }
+
+  async function searchPage(params: URLSearchParams) {
+    const page = validate(searchResponse, await json({ kind: "query", path: `/search?${params}` }));
+    for (const row of page.results) allowedId(row.id, "ID de reporte inválido.");
+    return page;
+  }
+
+  async function downloadFile(item: Pick<z.infer<typeof searchEntry>, "file_name" | "format">) {
+    if (item.format === "XLSX" || item.file_name?.toLowerCase().endsWith(".xlsx")) {
+      throw new ReportError(
+        "El proveedor ofrece un XLSX. La CLI analiza CSV. Buscá un CSV existente para ese período.",
+      );
+    }
+    if (!item.file_name) throw new ReportError("El reporte todavía no tiene nombre de archivo.");
+    const name = validate(filename, item.file_name, "Nombre o extensión de archivo no admitidos.");
+    if (name.includes(secret)) throw new ReportError("Nombre de archivo no admitido.");
+    return request({ kind: "download", name });
+  }
+
+  async function downloadByReportId(reportId: string, dates?: ReturnType<typeof period>) {
+    const safe = validate(id, reportId, "ID de reporte inválido.");
+    allowedId(safe, "ID de reporte inválido.");
+    const page = await searchPage(new URLSearchParams({ id: safe, ...dates }));
+    const matches = page.results.filter((row) => row.id === safe);
+    const result = matches[0];
+    if (matches.length !== 1 || !result || page.paging.total > page.results.length) {
+      throw new ReportError("No hay un reporte inequívoco para el ID consultado.");
+    }
+    if (
+      result.status !== "processed" &&
+      result.status !== "available" &&
+      result.status !== "done"
+    ) {
+      throw new ReportError(`Reporte sin archivo disponible: ${result.status}`);
+    }
+    return downloadFile(result);
+  }
+
   return {
-    async downloadEntry(reportId: string, begin: string, end: string) {
-      const safe = validate(id, reportId, "ID de reporte inválido.");
-      const name = availableFile(await searchPage(begin, end), safe);
-      return request({ kind: "download", name });
+    async downloadEntry(reportId: string, dates?: [string, string]) {
+      return downloadByReportId(reportId, dates && period(...dates));
     },
     async check() {
-      await listing("");
+      await listing();
       return { acceso: "listado autorizado" };
     },
     async list() {
-      return summarize(await listing(""));
+      return { reportes: await listing() };
     },
-    async search(begin: string, end: string) {
-      return summarize(await searchPage(begin, end));
+    async search(begin: string, end: string, pagination?: { offset: number; limit: number }) {
+      const params = new URLSearchParams(period(begin, end));
+      if (pagination) {
+        params.set(
+          "offset",
+          String(validate(offset, pagination.offset, "Offset inválido (0 a 10000).")),
+        );
+        params.set(
+          "limit",
+          String(validate(limit, pagination.limit, "Límite inválido (1 a 500).")),
+        );
+      }
+      const { results, paging } = await searchPage(params);
+      return {
+        reportes: results.map(({ id, status, format }) => ({
+          id,
+          status,
+          format: format ?? undefined,
+        })),
+        total: paging.total,
+        paging,
+      };
     },
     async requestReport(begin: string, end: string) {
-      const { id, status } = validate(task, await json("", period(begin, end)));
-      if (id === secret) throw new ReportError("ID de tarea inválido.");
-      return { id, status };
+      const item = validate(task, await json({ kind: "generate", period: period(begin, end) }));
+      return { ...taskSummary(item), status: item.status };
     },
     async status(taskId: string) {
-      const { id, status: state } = await status(taskId);
-      return { id, status: state };
+      const item = await status(taskId);
+      return { ...taskSummary(item), status: item.status };
     },
     async download(taskId: string) {
       const current = await status(taskId);
-      if (current.status !== "done")
+      if (current.status !== "processed" && current.status !== "done") {
         throw new ReportError(`Tarea sin reporte disponible: ${current.status}`);
-      // Nunca reenviar credenciales a una URL provista en la respuesta.
-      const prefix = `${root}/`;
-      let name = current.file_name;
-      if (!name && current.download_url?.startsWith(prefix)) {
-        name = filename.safeParse(current.download_url.slice(prefix.length)).data;
       }
-      name ??= availableFile(await listing(""), current.id);
-      return request({ kind: "download", name });
+      // Las URL de respuesta se descartan. El nombre proviene de los metadatos del reporte.
+      if (current.file_name || current.format === "XLSX") return downloadFile(current);
+      if (current.report_id) return downloadByReportId(current.report_id);
+      throw new ReportError("La tarea procesada todavía no identifica un archivo ni un reporte.");
     },
   };
 }

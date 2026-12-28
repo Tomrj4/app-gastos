@@ -22,17 +22,17 @@ Un servicio en el servidor sincronizará las fuentes autorizadas incluso con el 
 | Etapa         | Alcance                                                                                                                                                     |
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Implementado  | Monorepositorio, cliente de terminal (CLI) de reportes, análisis de CSV en memoria, diagnóstico anonimizado, pruebas automáticas y controles de publicación |
-| En validación | Acceso real a los reportes de Mercado Pago y cobertura por tipo de movimiento. El flujo se probó con respuestas simuladas                                   |
+| En validación | Listado de Mercado Pago con HTTP 200 en una prueba autenticada. Generación, descarga y cobertura de movimientos pendientes de validar en una cuenta real    |
 | Planificado   | Microsoft Graph, sincronización programada, persistencia, conciliación, categorización, panel web y aplicación web progresiva (PWA)                         |
 
 ## Integraciones
 
-| Fuente                                                    | Mecanismo y evidencia actual                                                           |
-| --------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| [Mercado Pago](docs/integrations/mercado-pago.md)         | Cliente para la API oficial de reportes. Falta contrastar el CSV con la actividad real |
-| [BBVA](docs/integrations/bancos.md)                       | Avisos por correo. Falta confirmar el acceso autorizado al detalle de consumos         |
-| [Ualá](docs/integrations/bancos.md)                       | Transferencias y resúmenes por correo. Sigue abierta la cobertura de QR y prepaga      |
-| [Microsoft Outlook y Hotmail](docs/integrations/graph.md) | Contrato de correo definido. Lectura incremental con consentimiento delegado pendiente |
+| Fuente                                                    | Mecanismo y evidencia actual                                                                                         |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| [Mercado Pago](docs/integrations/mercado-pago.md)         | Cliente para la API oficial de reportes. Acceso al listado comprobado. Falta contrastar un CSV con la actividad real |
+| [BBVA](docs/integrations/bancos.md)                       | Avisos por correo. Falta confirmar el acceso autorizado al detalle de consumos                                       |
+| [Ualá](docs/integrations/bancos.md)                       | Transferencias y resúmenes por correo. Sigue abierta la cobertura de QR y prepaga                                    |
+| [Microsoft Outlook y Hotmail](docs/integrations/graph.md) | Contrato de correo definido. Lectura incremental con consentimiento delegado pendiente                               |
 
 App Gastos es independiente. No tiene afiliación, certificación, patrocinio ni respaldo oficial de estas entidades.
 
@@ -42,7 +42,7 @@ Las cajas verdes de borde continuo muestran el código disponible. Las de borde 
 
 ```mermaid
 flowchart TD
-  MP["API de Mercado Pago · por validar"] --> CLI["Cliente de reportes"]
+  MP["API de Mercado Pago · listado verificado"] --> CLI["Cliente de reportes"]
   CLI --> CSV["Análisis CSV y diagnóstico"]
   MP --> Sync["Sincronización programada"]
   Mail["Avisos bancarios vía Graph"] --> Sync
@@ -79,7 +79,7 @@ El proyecto prioriza fuentes autorizadas y permisos mínimos. La CLI no pide con
 
 ## Probar la CLI
 
-Necesitás Git, Node.js 24.12 o posterior de la serie 24 y npm 11. En Windows podés usar `npm.cmd` en lugar de `npm`.
+Necesitás Git, Node.js 24.12 o posterior de la serie 24 y npm 11. En Windows podés usar `npm.cmd` en lugar de `npm`. Git usa LF al materializar los archivos de texto, incluso con `core.autocrlf=true`.
 
 ```sh
 git clone https://github.com/Tomrj4/app-gastos.git

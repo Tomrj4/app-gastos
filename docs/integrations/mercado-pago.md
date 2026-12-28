@@ -1,43 +1,45 @@
-# Mercado Pago · Auditoría al 15 de diciembre de 2026
+# Mercado Pago · Contrato revisado el 18 de diciembre de 2026
 
-## Evidencia oficial
+## Evidencia de producción
 
-Consulté la [matriz de productos y países](https://github.com/mercadopago/openapi/blob/4bf7b8751434d29f5a1d9a2dfe498c69ce50d3cb/README.md), la [especificación OpenAPI](https://github.com/mercadopago/openapi/blob/4bf7b8751434d29f5a1d9a2dfe498c69ce50d3cb/spec3.json), los [esquemas de reportes](https://github.com/mercadopago/openapi/blob/4bf7b8751434d29f5a1d9a2dfe498c69ce50d3cb/schemas/reports.yaml), el [SDK oficial Node](https://github.com/mercadopago/sdk-nodejs) y la [guía oficial de integración para desarrolladores](https://github.com/mercadopago/mercadopago-plugins-marketplace/blob/HEAD/plugins/mercadopago/codex/skills/mp-integrate/SKILL.md). El [portal local de movimientos](https://www.mercadopago.com.ar/developers/es/docs/reports/account-money/api) y [credenciales](https://www.mercadopago.com.ar/developers/es/docs/your-integrations/credentials) devolvieron HTTP 403. No se verificaron el formulario local ni sus condiciones.
+En una prueba local con una cuenta personal argentina, el GET a la ruta base devolvió HTTP 404 y el GET a `/v1/account/settlement_report/list` devolvió HTTP 200 con la misma credencial. Quedó verificado el acceso al listado. La generación, la descarga y la cobertura de operaciones personales siguen pendientes. [Resultados de las pruebas](../testing/resultados.md).
 
-La matriz incluye reportes en Argentina. La especificación describe `settlement_report` como reporte de todas las transacciones y distingue `release_report` para liberaciones. Elegimos el primero como candidato. La expresión “todas” no acredita inclusión de actividad como comprador, pagos QR, tarjetas o transferencias de un particular. No se verificó equivalencia exacta con la pantalla argentina de movimientos. No inferirla de una API de cobros.
+## Contrato regional aplicado
 
-## Contrato implementado
+Base fija `https://api.mercadopago.com/v1/account/settlement_report`. La CLI usa `Authorization: Bearer`, HTTPS, destinos fijos y redirecciones deshabilitadas.
 
-Base fija `https://api.mercadopago.com/v1/account/settlement_report`. Todos los pedidos usan HTTPS y `Authorization: Bearer`. Sin URLs configurables, redirecciones ni token en query. La CLI no necesita el SDK de pagos.
+| Comando            | Método y ruta         | Parámetros y respuesta esperada                                                                                                                                                                                             |
+| ------------------ | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `check`, `list`    | GET `/list`           | HTTP 200 con arreglo, incluso vacío. `id` identifica la tarea y `report_id` identifica el reporte si está disponible. Los ejemplos difieren en la presencia de `status` y `file_name`                                       |
+| `request`          | POST base             | `begin_date` y `end_date` en JSON ISO 8601 UTC. HTTP 202 con tarea. HTTP 203 indica que no se creó un reporte                                                                                                               |
+| `status`           | GET `/task/{task-id}` | HTTP 200 con objeto de tarea, `id`, `status`, `report_id` nullable, `format` y `file_name` al procesarse                                                                                                                    |
+| `search`           | GET `/search`         | Filtros `begin_date` y `end_date` del período reportado. HTTP 200 con `paging` y `results`. El `id` de cada resultado es el del reporte. Valores documentados de `offset` y `limit` por defecto 0 y 30, máximos 10000 y 500 |
+| `analyze`, `entry` | GET `/{file_name}`    | HTTP 200 con el archivo. `analyze` toma el nombre de la tarea procesada o consulta `/search?id={report_id}`. `entry` busca un ID de reporte explícito. Ambos exigen coincidencia y nombre inequívocos                       |
 
-| Comando | Método y ruta relativa          | Evidencia esperada                                                               |
-| ------- | ------------------------------- | -------------------------------------------------------------------------------- |
-| list    | GET base                        | Primera página con ID técnico y estado, solo para uso local                      |
-| check   | GET base                        | 200 y listado válido, incluso vacío. Prueba solo acceso a lectura del listado    |
-| request | POST base                       | JSON con begin_date y end_date ISO 8601. 202 con id y estado                     |
-| status  | GET /task/{task_id}             | pending, in_progress, done o failed                                              |
-| search  | GET /search                     | Filtros begin_date y end_date. Primera página, ID y estado available o expired   |
-| analyze | GET de tarea y GET /{file_name} | Extrae nombre CSV seguro de ruta oficial o busca ID único disponible en GET base |
-| entry   | GET /search y GET /{file_name}  | Selecciona explícitamente ID de reporte en ese rango cuando difiere de la tarea  |
+La referencia de tarea enumera `pending`, `processing`, `processed`, `failed` y `deleted`. El nombre y el reporte asociado pueden faltar durante la generación. Si falta el nombre incluso después de procesarse, el cliente solo intenta resolverlo con un `report_id` explícito. No deduce el archivo por la fecha, el ID de tarea ni una URL devuelta por el servicio. La salida local incluye IDs técnicos. El diagnóstico compartible los omite junto con nombres de archivo, fechas, importes y metadatos de cuenta.
 
-Los IDs de tarea y de archivo pueden diferir. La especificación documenta `download_url` al finalizar, sin garantizar su host o formato. Se descartan URLs ajenas o con parámetros, nunca se siguen. Si el listado no permite vincular el archivo, usá `entry` solo tras identificarlo. Se acepta listado con `results` o array directo, y también `file_name` en tarea como tolerancias sin confirmar. No se infieren asociaciones por fecha.
+### Diferencias con OpenAPI en GitHub
 
-La API documenta configuración de columnas y alias, separador, zona y frecuencia diaria, semanal o mensual, programación mediante `/schedule` y listado programado `/list`. La CLI no modifica configuración, cron, SFTP o avisos. No están confirmados máximos de días, retención, inclusividad de extremos, latencia, costo, cupo de generación ni frecuencia de consultas para una cuenta personal. No asumir gratuidad. La CLI convierte instantes con zona explícita a UTC con precisión de milisegundos. No interpreta fechas sueltas.
+El OpenAPI incluye GET base para listado y describe `/list` como listado de reportes programados. La referencia argentina y la prueba local respaldan usar `/list` para el listado disponible. La referencia separa el arreglo de listado, el objeto de tarea y el objeto paginado de búsqueda. El OpenAPI usa un esquema común para colecciones, describe estados `in_progress`, `done`, `available` y `expired`, y señala `download_url` en la tarea y descarga CSV. Se conservan esos estados como compatibilidad sin cambiar la resolución de archivos. La referencia regional documenta el nombre de archivo y los formatos CSV y XLSX.
+
+La guía muestra el token en la URL para listar y la referencia de estado muestra el token tanto en la URL como en la cabecera. Las referencias de listado, búsqueda y descarga usan `Authorization`. La CLI mantiene el token exclusivamente en la cabecera. Falta probar la consulta real de tarea con esa cabecera. Si devuelve 401 o 403, compartí solo el diagnóstico sanitizado para investigar la discrepancia.
+
+### Fuentes consultadas
+
+El portal devolvió HTTP 403 al abrirlo directamente desde el entorno. Se pudieron consultar las versiones en texto de las páginas públicas el 18 de diciembre de 2026.
+
+- [Generación por API](https://www.mercadopago.com.ar/developers/es/docs/checkout-api-orders/resources/reports/account-money/api) y [creación](https://www.mercadopago.com.ar/developers/es/reference/settlements-report/create-report/post).
+- [Listado](https://www.mercadopago.com.ar/developers/es/reference/settlements-report/query-report/get), [búsqueda](https://www.mercadopago.com.ar/developers/es/reference/settlements-report/search-report/get), [estado](https://www.mercadopago.com.ar/developers/es/reference/settlements-report/query-task-status/get) y [descarga](https://www.mercadopago.com.ar/developers/es/reference/settlements-report/download-report/get).
+- [OpenAPI publicado en GitHub](https://github.com/mercadopago/openapi/blob/ac1d881294bf8b36869a0afe87c3acdfd9324dfd/spec3.json).
 
 ## Autorización y operación
 
-Para el piloto de un titular usar [el procedimiento local](../security/credenciales.md). El SDK remite al panel de credenciales de una aplicación. La emisión para una persona sin actividad comercial queda abierta. Para delegación futura la especificación describe Authorization Code con `state`, `https://auth.mercadopago.com/authorization` y `POST /oauth/token`, grants de renovación y credenciales de cliente. Evaluar `read` y `offline_access`, callback exacto, PKCE según soporte, token cifrado y rotación. Verificar primero que se autoricen reportes para terceros, incluido el POST puntual. La existencia de OAuth o client credentials no concede acceso a otra cuenta. Ningún flujo OAuth fue ejecutado.
+Para el piloto, usá el procedimiento local. La emisión y el alcance pueden variar según la cuenta y la aplicación. [Credenciales locales](../security/credenciales.md). Para delegación futura la especificación describe Authorization Code con `state`, `https://auth.mercadopago.com/authorization` y `POST /oauth/token`, grants de renovación y credenciales de cliente. Evaluar `read` y `offline_access`, callback exacto, PKCE según soporte, token cifrado y rotación. Verificar primero que se autoricen reportes para terceros, incluido el POST puntual. La existencia de OAuth o client credentials no concede acceso a otra cuenta. Ningún flujo OAuth fue ejecutado.
 
 - 400 requiere revisar ventana y requisitos. 401 indica revisar token. 403 puede venir del proveedor o de la red. 404 requiere verificar ruta, ID y vigencia. Ante 429 respetar Retry-After si se dispone de él y bajar frecuencia. No hay reintento automático.
 - Ante timeout, 5xx o formato desconocido después de POST, buscar primero reportes existentes y verificar en panel. No repetir a ciegas. Si falla un GET, esperar y consultar con intervalos crecientes. Solo consulta manual en esta etapa.
-- Límites locales por solicitud de 30 segundos, JSON de 1 MiB y CSV UTF-8 de 8 MiB, 50.000 registros y 150 columnas. No hay paginación automática ni soporte ZIP. Datos en memoria. Solo se imprimen IDs técnicos de tarea/reporte y estados necesarios o métricas agregadas.
+- Límites locales por solicitud de 30 segundos, JSON de 1 MiB y CSV UTF-8 de 8 MiB, 50.000 registros y 150 columnas. La paginación es manual. Se valida la extensión y el tipo de contenido antes de leer el CSV y el analizador comprueba la codificación y estructura. La referencia incluye CSV y XLSX. La CLI identifica XLSX y detiene la descarga con un mensaje, ya que el análisis local admite CSV UTF-8. Datos en memoria. Solo se imprimen IDs técnicos de tarea/reporte y estados necesarios o métricas agregadas.
 - PapaParse procesa comillas y separadores coma, punto y coma, tabulador o barra vertical. [Candidatos de columnas y tipos](../../packages/parsers/src/settlement.ts) son hipótesis. Cuenta por el primer tipo presente en orden TRANSACTION_TYPE, RECORD_TYPE y TYPE. Los desconocidos se agrupan en OTRO. Los importes con agrupación o más de dos decimales se marcan para revisión. La existencia de una columna no garantiza semántica ni completitud. Sin totales financieros ni importación de filas.
-
-## Verificación del contrato para App Gastos · 15 de diciembre de 2026
-
-El escenario de validación contempla una cuenta personal argentina y Checkout API / Orders. La CLI no usa Orders. Se cotejó de nuevo el JSON oficial en la revisión enlazada arriba y la versión publicada en HEAD. Coincidieron byte por byte (SHA-256 `da7e3a7482982b1b6880a5f71411edcab54ce354a8eda55a970ec6c09973592b`). Los cinco pares método/ruta de la tabla corresponden a getSettlementReport, createSettlementReport, searchSettlementReports, getSettlementReportTask y downloadSettlementReport, todos con bearerAuth. La ruta adicional GET /list se describe como listado de reportes **programados**. El comando local list usa GET base para el listado general.
-
-El único POST construye el cuerpo con begin_date y end_date. No hay URL de destino configurable, comandos de pago o transferencia, webhook, configuración ni programación de reportes. `diagnose` solo admite lecturas o demo y proyecta una lista cerrada de campos técnicos. Ver [flujo de ejecución](../testing/mercado-pago-windows.md). Estas restricciones pertenecen al cliente. El token de producción podría tener permisos más amplios si se usa fuera de él.
 
 ### Reporte de otras operaciones
 

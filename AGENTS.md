@@ -13,4 +13,5 @@ Trabajá en la copia existente desde la raíz con Node 24 y npm 11. Revisá `git
 
 - Preservá la distinción entre implementación, validación y planes en README, Mermaid y ROADMAP. Usá solo evidencia verificable y cuentas ficticias en ejemplos. Mantené la autoría indicada y no publiques detalles de cuentas, configuraciones privadas ni contactos adicionales.
 - Revisá SECURITY.md, PRIVACY.md y CONTRIBUTING.md. Verificá la privacidad del correo de autor antes de publicar. No agregues licencias, permisos ni servicios sin autorización.
+- Conservá LF según .gitattributes y Biome. CI ejecuta TypeScript, Biome y Vitest en Linux y Windows.
 - Validá enlaces relativos, Mermaid y workflows cuando cambien. En PowerShell comprobá también el código de salida que recibe GitHub Actions. No expongas secretos a código de PR ni subas artefactos privados.

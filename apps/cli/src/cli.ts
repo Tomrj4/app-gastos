@@ -4,12 +4,12 @@ import { inspectCsv } from "@gastos/parsers/settlement";
 const usage = `Uso: npm run mp -- <comando>
   demo                       CSV ficticio, sin conexión
   check                      prueba de acceso al listado
-  list                       lista reportes (primera página)
+  list                       lista tareas y sus reportes
   request DESDE HASTA        genera un reporte puntual
-  search DESDE HASTA         busca reportes (primera página)
-  status ID                  consulta la tarea
-  analyze ID                 descarga y analiza en memoria
-  entry ID DESDE HASTA       analiza un reporte disponible de search
+  search DESDE HASTA [OFFSET LIMITE]   busca reportes por período
+  status ID_TAREA            consulta la tarea
+  analyze ID_TAREA           descarga y analiza CSV en memoria
+  entry ID_REPORTE [DESDE HASTA]       analiza el CSV de un reporte
   diagnose COMANDO [args]    diagnóstico compartible, solo lecturas
 DESDE y HASTA son instantes ISO 8601 con zona.`;
 
@@ -29,17 +29,22 @@ export async function run(args: string[], token?: string, transport?: typeof fet
     };
   }
   const client = () => createReports(token, transport);
-  const [first, second, third] = params;
+  const [first, second, third, fourth] = params;
   if (action === "list" && !params.length) return client().list();
   if (action === "check" && !params.length) return client().check();
   if (action === "entry" && params.length === 3 && first && second && third)
-    return inspectCsv(await client().downloadEntry(first, second, third));
+    return inspectCsv(await client().downloadEntry(first, [second, third]));
+  if (action === "search" && params.length === 4 && first && second && third && fourth) {
+    if (!/^\d+$/.test(third) || !/^\d+$/.test(fourth)) throw new ReportError(usage);
+    return client().search(first, second, { offset: Number(third), limit: Number(fourth) });
+  }
   if (params.length === 2 && first && second) {
     if (action === "request") return client().requestReport(first, second);
     if (action === "search") return client().search(first, second);
   }
   if (params.length === 1 && first) {
     if (action === "status") return client().status(first);
+    if (action === "entry") return inspectCsv(await client().downloadEntry(first));
     if (action === "analyze") return inspectCsv(await client().download(first));
   }
   throw new ReportError(usage);

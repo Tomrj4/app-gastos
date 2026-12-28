@@ -19,6 +19,10 @@ jobs:
       - run: npm run check
       - run: npm run mp -- demo
   windows:
+    env:
+      GIT_CONFIG_COUNT: 1
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: "true"
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
@@ -29,5 +33,6 @@ jobs:
         with:
           node-version-file: .nvmrc
       - run: npm.cmd ci
+      - run: npm.cmd run check
       - shell: pwsh
         run: ./scripts/Test-MpReport.ps1
