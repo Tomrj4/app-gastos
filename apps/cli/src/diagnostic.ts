@@ -1,9 +1,9 @@
-import { ReportHttpError } from "@gastos/integrations/mp";
+import { ReportError, ReportHttpError } from "@gastos/integrations/mp";
 import { CsvError } from "@gastos/parsers/settlement";
 import { run } from "./cli.ts";
 
 // Proyección cerrada. No serializar el resultado original, argumentos ni excepciones.
-const commands = ["demo", "check", "list", "search", "status", "analyze", "entry"];
+const commands = ["demo", "schedule-info", "check", "list", "search", "status", "analyze", "entry"];
 export async function diagnose(args: string[], token?: string, transport?: typeof fetch) {
   const command = commands.find((name) => name === args[0]);
   if (!command) return { ok: false, error: "solo_consultas" };
@@ -25,10 +25,22 @@ export async function diagnose(args: string[], token?: string, transport?: typeo
         },
       };
     }
+    if ("contrato" in output)
+      return {
+        ...success,
+        contrato: output.contrato,
+        estado: output.status,
+        estadoInterno: output.estadoInterno,
+        coincideId: output.coincideId,
+        csv: output.csv,
+        hayXlsx: output.hayXlsx,
+      };
     if ("status" in output) return { ...success, estado: output.status };
     return success;
   } catch (error) {
     if (error instanceof ReportHttpError) return { ...base, ok: false, http: error.status };
+    if (error instanceof ReportError)
+      return { ...base, ok: false, error: error.code, ...(error.field && { campo: error.field }) };
     return {
       ...base,
       ok: false,

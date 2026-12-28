@@ -5,6 +5,7 @@ const usage = `Uso: npm run mp -- <comando>
   demo                       CSV ficticio, sin conexión
   check                      prueba de acceso al listado
   list                       lista tareas y sus reportes
+  schedule-info              consulta la programación actual
   request DESDE HASTA        genera un reporte puntual
   search DESDE HASTA [OFFSET LIMITE]   busca reportes por período
   status ID_TAREA            consulta la tarea
@@ -30,6 +31,7 @@ export async function run(args: string[], token?: string, transport?: typeof fet
   }
   const client = () => createReports(token, transport);
   const [first, second, third, fourth] = params;
+  if (action === "schedule-info" && !params.length) return client().scheduleInfo();
   if (action === "list" && !params.length) return client().list();
   if (action === "check" && !params.length) return client().check();
   if (action === "entry" && params.length === 3 && first && second && third)
