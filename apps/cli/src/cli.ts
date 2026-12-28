@@ -1,8 +1,11 @@
 import { createReports, ReportError } from "@gastos/integrations/mp";
 import { inspectCsv } from "@gastos/parsers/settlement";
 
+import { inspectLocal } from "./local.ts";
+
 const usage = `Uso: npm run mp -- <comando>
   demo                       CSV ficticio, sin conexión
+  local RUTA_CSV             analiza un archivo local sin conexión
   check                      prueba de acceso al listado
   list                       lista tareas y sus reportes
   schedule-info              consulta la programación actual
@@ -45,6 +48,7 @@ export async function run(args: string[], token?: string, transport?: typeof fet
     if (action === "search") return client().search(first, second);
   }
   if (params.length === 1 && first) {
+    if (action === "local") return inspectLocal(first);
     if (action === "status") return client().status(first);
     if (action === "entry") return inspectCsv(await client().downloadEntry(first));
     if (action === "analyze") return inspectCsv(await client().download(first));
