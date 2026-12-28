@@ -16,18 +16,17 @@ npm run mp -- check
 
 Alternativa local para sesiones repetidas, solo si no existe ya `.env`. Ejecutá `(umask 077 && cp -n .env.example .env)` y editá `MP_ACCESS_TOKEN` en privado. Confirmá `git check-ignore .env`. Nunca cargues archivos .env de terceros. La variable exportada tiene precedencia. No cargues secretos en CI, Vite, código, argumentos, imágenes ni archivos compartidos.
 
-4. Si el listado responde correctamente, elegí un período corto ya finalizado desde la fecha de inicio acordada. Estos ejemplos son ilustrativos. Reemplazá fechas e identificadores. Solo `request` pide generar un archivo en Mercado Pago, que puede quedar disponible en la cuenta o activar avisos preexistentes. No lo repitas si hay incertidumbre.
+4. Reutilizá el período y reporte del panel. Los valores siguientes son ilustrativos. Reemplazá fechas e identificadores en privado. No repitas el POST pendiente de investigación.
 
 ```bash
 desde='2026-01-04T00:00:00-03:00'
-hasta='2026-01-04T23:59:59-03:00'
+hasta='2026-01-10T23:59:59-03:00'
+npm run mp -- list
+npm run mp -- diagnose status ID_DE_TAREA
 npm run mp -- search "$desde" "$hasta"
-npm run mp -- request "$desde" "$hasta"
-npm run mp -- status ID_DE_TAREA
-# Cuando indique done
-npm run mp -- analyze ID_DE_TAREA
-# Si search identifica un reporte available, también podés usar
+# Solo para un ID inequívoco obtenido en search
 npm run mp -- entry ID_DE_REPORTE "$desde" "$hasta"
+npm run mp -- schedule-info
 unset MP_ACCESS_TOKEN
 ```
 

@@ -1,6 +1,6 @@
-# Matriz de cobertura · 18 de diciembre de 2026
+# Matriz de cobertura · 28 de diciembre de 2026
 
-**Documentado** significa que una fuente oficial describe el canal. **Observado** indica antecedentes de plantillas sin verificación independiente. **Pendiente** requiere verificación en la cuenta. Una prueba local autenticada con una cuenta personal argentina devolvió HTTP 200 en `GET /settlement_report/list`. Hay evidencia de acceso al listado. La generación, la descarga y la cobertura de las ocho clases de movimientos siguen pendientes.
+**Documentado** significa que una fuente oficial describe el canal. **Observado** indica antecedentes de plantillas sin verificación independiente. **Pendiente** requiere verificación en la cuenta. El titular validó listado y búsqueda con una cuenta personal argentina. Obtuvo desde el panel un CSV con movimientos positivos y negativos, sin comercio ni descripción. El único tipo observado fue `SETTLEMENT`. Quedan pendientes la generación y descarga por API y el contraste de las ocho clases.
 
 | Entidad y movimiento                        | Canal candidato             | Evidencia y brecha                       | Qué contrastar                                                  |
 | ------------------------------------------- | --------------------------- | ---------------------------------------- | --------------------------------------------------------------- |

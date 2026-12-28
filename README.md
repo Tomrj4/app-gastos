@@ -22,17 +22,17 @@ Un servicio en el servidor sincronizará las fuentes autorizadas incluso con el 
 | Etapa         | Alcance                                                                                                                                                     |
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Implementado  | Monorepositorio, cliente de terminal (CLI) de reportes, análisis de CSV en memoria, diagnóstico anonimizado, pruebas automáticas y controles de publicación |
-| En validación | Listado de Mercado Pago con HTTP 200 en una prueba autenticada. Generación, descarga y cobertura de movimientos pendientes de validar en una cuenta real    |
+| En validación | Listado y búsqueda autorizados. CSV obtenido desde el panel. Generación y descarga por API y cobertura personal pendientes de validación                    |
 | Planificado   | Microsoft Graph, sincronización programada, persistencia, conciliación, categorización, panel web y aplicación web progresiva (PWA)                         |
 
 ## Integraciones
 
-| Fuente                                                    | Mecanismo y evidencia actual                                                                                         |
-| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| [Mercado Pago](docs/integrations/mercado-pago.md)         | Cliente para la API oficial de reportes. Acceso al listado comprobado. Falta contrastar un CSV con la actividad real |
-| [BBVA](docs/integrations/bancos.md)                       | Avisos por correo. Falta confirmar el acceso autorizado al detalle de consumos                                       |
-| [Ualá](docs/integrations/bancos.md)                       | Transferencias y resúmenes por correo. Sigue abierta la cobertura de QR y prepaga                                    |
-| [Microsoft Outlook y Hotmail](docs/integrations/graph.md) | Contrato de correo definido. Lectura incremental con consentimiento delegado pendiente                               |
+| Fuente                                                    | Mecanismo y evidencia actual                                                                                        |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| [Mercado Pago](docs/integrations/mercado-pago.md)         | Cliente para la API oficial de reportes. El POST devolvió 404. Falta cotejar el CSV del panel con la actividad real |
+| [BBVA](docs/integrations/bancos.md)                       | Avisos por correo. Falta confirmar el acceso autorizado al detalle de consumos                                      |
+| [Ualá](docs/integrations/bancos.md)                       | Transferencias y resúmenes por correo. Sigue abierta la cobertura de QR y prepaga                                   |
+| [Microsoft Outlook y Hotmail](docs/integrations/graph.md) | Contrato de correo definido. Lectura incremental con consentimiento delegado pendiente                              |
 
 App Gastos es independiente. No tiene afiliación, certificación, patrocinio ni respaldo oficial de estas entidades.
 
@@ -90,7 +90,7 @@ npm run check
 npm run mp -- demo
 ```
 
-La demo analiza dos filas ficticias, un pago y una devolución. Muestra las columnas reconocidas y los datos faltantes sin consultar servicios financieros.
+La demo analiza dos filas ficticias, un pago y una devolución. El comando `local` también permite analizar un CSV existente sin conexión. La [guía de Windows](docs/testing/mercado-pago-windows.md) explica cómo separar la salida privada del diagnóstico compartible.
 
 ## Próximos pasos
 

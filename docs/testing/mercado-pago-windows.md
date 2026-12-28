@@ -1,150 +1,120 @@
-# Prueba de Mercado Pago en Windows
+# Validar el reporte existente en Windows
 
-Escenario de prueba para una cuenta personal argentina con una aplicación Checkout API / Orders habilitada en producción. El titular comprobó que el listado responde HTTP 200. Falta validar generación, descarga, costo y cobertura. No se necesita crear otra aplicación ni modificar la configuración de Mercado Pago.
+Usá PowerShell 7.2 o posterior, Git, Node 24.12 o posterior de la serie 24 y npm 11. Desde la raíz de una copia de confianza, ejecutá un bloque por vez en la misma terminal. Evitá transcripciones, carpetas sincronizadas, grabaciones y equipos compartidos. Revisá el código del PR antes de usar datos privados.
 
-Usá **PowerShell 7.2 o superior** (pwsh, no Windows PowerShell 5.1), Git y Node.js 24.12 o posterior de la serie 24 con npm 11. Trabajá en una copia privada local de esta rama o del PR revisado, desde la carpeta que contiene package.json. Evitá carpetas sincronizadas, transcripción, terminal compartida y extensiones que registren entradas. No ejecutes código de un PR desconocido con tu token.
+**Reutilizá el reporte de siete días de Todas las transacciones.** Todo el procedimiento usa lectura local o GET. No ejecutes `request` ni guardes cambios en el panel. Tras ingresar el token, si interrumpís la prueba pasá al cierre del paso 7.
 
-Ejecutá **un bloque por vez** en la misma terminal. Los comandos de instalación son previos al ingreso del secreto. Los pasos autenticados hasta el 5 se limitan a lecturas.
+## 1. Actualizar y validar sin credenciales
 
-## 1. Instalar y comprobar sin credenciales
+Para probar la rama del PR, usá este bloque. Después de la fusión, reemplazá el valor de `$rama` por `'main'`.
 
 ```powershell
-$PSVersionTable.PSVersion
-node --version
-npm.cmd --version
-git status --short
-npm.cmd ci
-if ($LASTEXITCODE -ne 0) { throw 'Falló la instalación' }
+$rama = 'fix/mercadopago-real-reports-contract'
+if (git status --porcelain) { throw 'Hay cambios locales. Preservalos antes de continuar.' }
+git fetch origin
+if ($LASTEXITCODE) { throw 'Falló fetch' }
+git switch $rama
+if ($LASTEXITCODE) { throw 'Revisá la rama' }
+git pull --ff-only origin $rama
+if ($LASTEXITCODE) { throw 'No se pudo actualizar sin fusionar' }
+git log -1 --oneline
+```
+
+```powershell
+if (Test-Path Env:MP_ACCESS_TOKEN) { throw 'Usá una terminal sin token heredado' }
 npm.cmd run security:git
-if ($LASTEXITCODE -ne 0) { throw 'Revisá las exclusiones antes de continuar' }
+if ($LASTEXITCODE) { throw 'Falló el control de publicación' }
+npm.cmd ci
+if ($LASTEXITCODE) { throw 'Falló npm ci' }
 npm.cmd run check
-if ($LASTEXITCODE -ne 0) { throw 'Fallaron los controles' }
+if ($LASTEXITCODE) { throw 'Fallaron las validaciones' }
 $cli = (Resolve-Path .\scripts\Invoke-MpReport.ps1).Path
 & .\scripts\Test-MpReport.ps1
-& $cli -CommandArgs @('diagnose','demo')
+if ($LASTEXITCODE) { throw 'Falló PowerShell' }
+& $cli -CommandArgs @('demo')
 ```
 
-La demo es ficticia. En la rama corregida, `.gitattributes` y Biome mantienen LF aunque Git tenga `core.autocrlf=true`. Ejecutá la prueba sobre el commit corregido desde un checkout limpio. Si Windows bloquea la ejecución de scripts, verificá el origen y la política local con el administrador. No desactives las protecciones. No continúes ante errores. Si se usa un ZIP sin metadatos Git, obtené una copia con Git para poder revisar los archivos versionados.
+La demo tiene dos filas ficticias. Si una política impide ejecutar scripts, revisala con el administrador. No desactives protecciones.
 
-## 2. Configurar el entorno sin guardar el secreto
+## 2. Analizar la copia del panel sin token
 
-En Mercado Pago Developers → Tus integraciones → App Gastos → Credenciales de producción, seleccioná **Access Token**. No uses Public Key ni Client Secret. No pegues el valor en una línea de comando, un chat, un issue o el archivo .env.example. No uses setx. Si usás portapapeles, evitá historial y sincronización, y vacialo después.
+Si conservás el CSV, indicá su ruta absoluta local sin comillas. Mantenelo fuera del repositorio y de unidades compartidas. Si solo está en el panel, podés descargar el **mismo** reporte en CSV. No lo conviertas con Excel. Si no tenés la copia, seguí al paso 3.
 
 ```powershell
-if (Test-Path Env:MP_ACCESS_TOKEN) { throw 'Abrí una sesión sin token heredado' }
-$token = Read-Host 'Access Token de producción (entrada oculta)' -AsSecureString
-if ($token.Length -eq 0) { throw 'No se ingresó el token' }
+$csv = Read-Host 'Ruta local completa del CSV original'
+& $cli -CommandArgs @('local',$csv)
+& $cli -CommandArgs @('diagnose','local',$csv)
 ```
 
-El asistente pasa `MP_ACCESS_TOKEN` solo al entorno del proceso Node hijo. No modifica el entorno persistente, no abre .env y no lo pasa por argumentos. El token necesariamente existe en claro un instante en memoria. Otros procesos privilegiados podrían leerlo. No ejecutes programas no confiables durante la prueba. Ante cualquier interrupción pasá al paso 10.
+El primer resultado es privado. Verificá las doce columnas, los signos y las alertas de fechas o importes. El segundo es un diagnóstico sin recuentos. Si solo querés contrastar el contenido, pasá al paso 7.
 
-## 3. Verificar autenticación y acceso al listado
+## 3. Consultar el listado
+
+En Mercado Pago Developers, en la aplicación autorizada, usá el Access Token de producción. Ingresalo únicamente en el aviso oculto. No lo escribas en comandos, chat, archivos ni variables persistentes. El asistente entrega `MP_ACCESS_TOKEN` solo al proceso hijo. Evitá el portapapeles sincronizado. La credencial existe temporalmente en memoria.
 
 ```powershell
+$token = Read-Host 'Access Token de producción' -AsSecureString
+if (!$token.Length) { throw 'Token vacío' }
 & $cli -Token $token -CommandArgs @('check')
-if ($LASTEXITCODE -ne 0) { throw 'Detenete y consultá el diagnóstico del paso 9' }
-```
-
-Esperá el mensaje `listado autorizado`. El comando consulta `GET /settlement_report/list` y valida la respuesta aunque esté vacía. El acceso para generar y el contenido personal se verifican por separado.
-
-## 4. Definir la ventana de siete días
-
-El siguiente bloque fija **168 horas hasta el momento de ejecución**. Usa instantes UTC independientemente de la zona de Windows. Mantené los valores durante todo el procedimiento. No vuelvas a calcularlos para recuperar el mismo reporte.
-
-```powershell
-$fin = [DateTimeOffset]::UtcNow
-$formato = "yyyy-MM-dd'T'HH:mm:ss'Z'"
-$desde = $fin.AddDays(-7).ToString($formato, [Globalization.CultureInfo]::InvariantCulture)
-$hasta = $fin.ToString($formato, [Globalization.CultureInfo]::InvariantCulture)
-```
-
-## 5. Consultar archivos existentes
-
-```powershell
 & $cli -Token $token -CommandArgs @('list')
-if ($LASTEXITCODE -ne 0) { throw 'Falló el listado' }
+```
+
+Esperá `listado autorizado`. Solo si identificás la fila del reporte existente usá su `id` de tarea en el paso 4. `report_id` puede estar vacío. Ante fallo de esquema usá `diagnose list` en el paso 6. Ante 401, 403 o 429 detené las consultas y revisá el [tratamiento de errores](../integrations/mercado-pago.md).
+
+## 4. Inspeccionar el detalle
+
+```powershell
+$tarea = Read-Host 'ID de tarea tomado de list'
+& $cli -Token $token -CommandArgs @('status',$tarea)
+& $cli -Token $token -CommandArgs @('diagnose','status',$tarea)
+```
+
+En el contrato anidado, `coincideId=false` impide descargar por tarea, incluso con `estado=available`. Pasá al paso 5. También usá la búsqueda independiente si el estado interno es desconocido, el nombre no se confirma o hay ambigüedad. No copies enlaces, ni uses el ID del detalle como ID de búsqueda.
+
+Si la tarea plana está `processed` o `done`, o el detalle anidado coincide y muestra `available` con `csv=unico` y sin estado interno incompatible, podés probar esta vía. Si funciona, pasá al paso 6.
+
+```powershell
+& $cli -Token $token -CommandArgs @('analyze',$tarea)
+```
+
+## 5. Descargar por búsqueda independiente y analizar en memoria
+
+Tomá el inicio y fin **del período que figura en el panel**, con su zona, en formato `AAAA-MM-DDTHH:mm:ss-03:00` si corresponde. No uses la fecha de creación ni los últimos siete días desde hoy.
+
+```powershell
+$desde = Read-Host 'Inicio ISO 8601 con zona'
+$hasta = Read-Host 'Fin ISO 8601 con zona'
 & $cli -Token $token -CommandArgs @('search',$desde,$hasta,'0','30')
-if ($LASTEXITCODE -ne 0) { throw 'No generar hasta aclarar la búsqueda' }
 ```
 
-`list` muestra `id` de tarea y `report_id` si está informado. En `search`, `id` es el del reporte. La búsqueda devuelve `paging` con `total`, `offset` y `limit`. Si hay otra página, repetí la búsqueda con el siguiente offset. Por ejemplo, para una primera página de 30 resultados:
+Si hay más páginas, repetí con offset `30`, `60` y así sucesivamente según `paging`. Solo si identificás de forma inequívoca el reporte disponible y compatible con CSV, usá su **ID de search**. Si quedan varios candidatos o faltan resultados, conservá el análisis local del paso 2.
 
 ```powershell
-& $cli -Token $token -CommandArgs @('search',$desde,$hasta,'30','30')
+$reporte = Read-Host 'ID del reporte identificado en search'
+& $cli -Token $token -CommandArgs @('entry',$reporte,$desde,$hasta)
 ```
 
-Mantené los IDs en privado. Si ya aparece un CSV `processed` para la ventana, usá la alternativa del paso 8. Si el período es ambiguo, contrastá con el panel antes de generar.
+Compará los agregados privados con el archivo local. La igualdad de recuentos por sí sola no prueba identidad ni cobertura.
 
-## 6. Generar una sola vez, solo si hace falta
-
-**Única operación POST.** Confirmá previamente que el servicio está habilitado y que no aplica cargos. Genera un reporte en Mercado Pago y puede activar avisos ya configurados. No cambia la programación ni solicita movimientos de dinero. Si hay dudas sobre costo o permisos, no ejecutes este bloque.
+## 6. Diagnóstico y programación
 
 ```powershell
-$tarea = $null
-$respuesta = & $cli -Token $token -CommandArgs @('request',$desde,$hasta)
-if ($LASTEXITCODE -ne 0) { throw 'Solicitud no confirmada. Buscá el reporte antes de volver a solicitarlo' }
-$tarea = $respuesta | ConvertFrom-Json
-$tarea.status
-```
-
-HTTP 202 indica que la solicitud fue aceptada para procesamiento. HTTP 203 indica que el proveedor no creó el reporte. Si recibís 203 o no podés confirmar la solicitud, evitá repetir el POST. Volvé a consultar el listado, la misma ventana y el panel. Si perdiste la sesión y conservás el ID de tarea en privado podés recuperarlo con `$tarea = @{ id = (Read-Host 'ID técnico de tarea') }`.
-
-## 7. Consultar estado
-
-```powershell
-if (!$tarea.id) { throw 'Falta el ID de tarea' }
-$salida = & $cli -Token $token -CommandArgs @('status',$tarea.id)
-if ($LASTEXITCODE -ne 0) { throw 'Falló la consulta de estado' }
-$estado = $salida | ConvertFrom-Json
-$estado.status
-```
-
-Si figura `pending` o `processing`, esperá y repetí solo este bloque con intervalos crecientes. Ante `failed` o `deleted`, detenete. Ante 429 esperá según indicación del proveedor. Pasá a la descarga con `processed`. El cliente también reconoce los estados `in_progress` y `done` del OpenAPI de GitHub.
-
-## 8. Descargar en memoria y analizar
-
-```powershell
-if ($estado.status -notin @('processed','done') -or $estado.id -ne $tarea.id) { throw 'La tarea todavía no está lista' }
-& $cli -Token $token -CommandArgs @('analyze',$tarea.id)
-```
-
-Si la tarea procesada no trae nombre de archivo, `analyze` lo busca con su `report_id`. También podés usar `entry` con el `id` de la fila de `search`, tras verificar que coincida con el período de la prueba.
-
-```powershell
-$reporte = Read-Host 'ID del reporte processed en la ventana consultada'
-& $cli -Token $token -CommandArgs @('entry',$reporte)
-```
-
-Ambos caminos descargan CSV en memoria y devuelven localmente recuentos y columnas, sin escribir filas a disco. Si el proveedor informa XLSX, elegí un CSV existente. La CLI solo analiza CSV. Usá la [matriz privada](matriz-mp.md) para contrastar con la actividad oficial. Un tipo genérico no identifica necesariamente el medio de pago.
-
-## 9. Generar un diagnóstico para compartir
-
-Elegí **solo** la línea correspondiente a la consulta a diagnosticar. Son lecturas nuevas, sin repetir la generación. Para un error de POST informá solo su código HTTP si apareció. No hay reproducción automática del POST.
-
-```powershell
-& $cli -Token $token -CommandArgs @('diagnose','check')
 & $cli -Token $token -CommandArgs @('diagnose','list')
-& $cli -Token $token -CommandArgs @('diagnose','search',$desde,$hasta)
-& $cli -Token $token -CommandArgs @('diagnose','status',$tarea.id)
-& $cli -Token $token -CommandArgs @('diagnose','analyze',$tarea.id)
-& $cli -Token $token -CommandArgs @('diagnose','entry',$reporte)
+if ($desde -and $hasta) {
+    & $cli -Token $token -CommandArgs @('diagnose','search',$desde,$hasta)
+}
+& $cli -Token $token -CommandArgs @('schedule-info')
 ```
 
-Revisá y compartí únicamente el **JSON de diagnose**. No incluyas líneas de comandos, pantalla, rutas locales, salida privada, archivos, capturas, traceback ni identificadores. Se permiten nombre de consulta, éxito, estado técnico, HTTP o error genérico y, para CSV, nombres de columnas reconocidos, grupos ausentes y banderas de calidad. No hay conteos, valores, tipos observados, fechas, IDs, URL ni nombres de archivo. Un error da código de salida 1. Ejemplo ficticio:
+`schedule-info` lee `GET /config`. Revisá en privado `programado` y `frecuencia` (diaria, semanal o mensual). Si ya estaba activo, contrastá con la programación visible en el panel y buscá un período ya generado. Si está inactivo o la consulta falla, dejalo así. La frecuencia por sí sola no confirma activación.
 
-```json
-{ "comando": "check", "ok": false, "http": 403 }
-```
+Compartí únicamente el JSON de `diagnose` tras revisarlo. Si necesitás diagnosticar **una** lectura concreta, anteponé `'diagnose',` a los argumentos del comando, por ejemplo `& $cli -Token $token -CommandArgs @('diagnose','entry',$reporte,$desde,$hasta)`. Esto repite el GET y puede volver a descargar el archivo. No compartas capturas, errores crudos ni la sesión completa.
 
-401 requiere revisar el token. 403 puede ser autorización o red. 404 puede indicar ruta o recurso no disponible. 400 exige revisar rango o requisitos. Un error de contrato o CSV requiere estudiar el esquema en privado, sin pegar el cuerpo. Ver [investigación](../integrations/mercado-pago.md).
-
-## 10. Cerrar y limpiar
+## 7. Cerrar y contrastar
 
 ```powershell
 if ($token) { $token.Dispose() }
-Remove-Variable token,tarea,estado,respuesta,salida,reporte,desde,hasta,fin -ErrorAction SilentlyContinue
-Test-Path Env:MP_ACCESS_TOKEN
-git status --short
+Remove-Variable token,tarea,reporte,desde,hasta,csv -ErrorAction SilentlyContinue
 ```
 
-La comprobación debería mostrar `False`. Cerrá la sesión al terminar. Si sospechás exposición, revocá o rotá la credencial desde el panel y revisá su uso. Eliminar un archivo del último commit no elimina su historial.
+Cerrá la terminal y limpiá el portapapeles si lo usaste. Completá una copia **privada** de la [matriz](matriz-mp.md) con la actividad oficial para la misma ventana. Conservá solo el material imprescindible y eliminá copias temporales. La prueba busca medir cobertura y repetibilidad sin producir movimientos ni reportes nuevos.
