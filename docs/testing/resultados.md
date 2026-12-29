@@ -1,5 +1,20 @@
 # Informe de etapa 1
 
+## Auditoría y resumen mensual · 29 de diciembre de 2026
+
+Se trabajó sobre `1cd3c51` del [PR #3](https://github.com/Tomrj4/app-gastos/pull/3), cuya validación final con credenciales reales sigue pendiente. El titular pudo conciliar el documento oficial por su cuenta. El nuevo lector se probó exclusivamente con datos inventados.
+
+| Indicador                                               | Base | Tras saneamiento | Con PDF |
+| ------------------------------------------------------- | ---: | ---------------: | ------: |
+| Pruebas de Vitest aprobadas                             |   95 |               95 |     109 |
+| Dependencias directas de ejecución de terceros          |    2 |                2 |       3 |
+| Líneas TypeScript de ejecución, sin pruebas ni fixtures |  922 |              926 |    1244 |
+
+- Se unificaron tres validaciones de IDs de entrada y se concentró el control del nombre de descarga en el destino HTTP. Se mantiene la validación independiente de metadatos antes de buscar. El CSV personal convierte una vez el importe principal. La prueba de normalización dejó de separar columnas manualmente. Git ahora excluye PDF con cualquier combinación de mayúsculas.
+- Se conservaron los contratos de Mercado Pago, los rechazos de seguridad, las pruebas de regresión y el contrato documental de correo sin ejecución. No se justificó unificar los formatos de origen ni introducir un sistema de importadores.
+- El código nuevo separa extracción acotada con [PDF.js](../architecture/decisiones.md) e interpretación financiera. CSV y PDF comparten validación de fechas civiles y centésimas enteras. Se probó un PDF generado en memoria con dos páginas, encabezados repetidos, una descripción en dos líneas y dos movimientos opuestos con referencia compartida. Se verificaron errores de fechas, importes, saldos parciales, entradas, salidas, saldo final y documento incompatible.
+- El asistente de PowerShell verificó lectura local, salida anonimizada y código 1 ante una diferencia de un centavo. La [guía](mercado-pago-windows.md) explica los límites y la validación pendiente con el formato real.
+
 ## Descarga por nombre exacto · 28 de diciembre de 2026
 
 **Comprobado por el titular en producción.** El listado y la lectura de programación funcionaron. El detalle de la tarea devolvió `available`, un ID distinto del consultado, un JSON y un CSV. Al filtrar `/search` por el nombre exacto del CSV apareció un único reporte con ID, `processed` y `CSV`. La descarga directa por la ruta oficial devolvió HTTP 200, `text/csv` y un archivo no vacío. El SHA-256 coincidió con el de la copia del panel. No se publican nombres, identificadores, huellas ni configuración privada.

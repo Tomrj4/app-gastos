@@ -2,7 +2,9 @@
 
 ## ADR 1 · Adoptado, validar antes de desplegar
 
-npm workspaces con lockfile único y Node 24.12+ de la rama 24. Ejecuta directamente TypeScript borrable con imports .ts y tsc valida tipos aparte. Biome cubre lint y formato, Vitest verifica contratos con transporte inyectado. Fetch nativo, Zod para JSON externo y PapaParse para CSV con comillas y delimitadores variables. No hace falta SDK de pagos ni exponer un servidor. No agregar paquetes vacíos. PDF.js aislado y Playwright se evaluarán cuando haya adjuntos o navegador que probar.
+npm workspaces con lockfile único y Node 24.12+ de la rama 24. Ejecuta directamente TypeScript borrable con imports .ts y tsc valida tipos aparte. Biome cubre lint y formato, Vitest verifica contratos con transporte inyectado. Fetch nativo, Zod para JSON externo y PapaParse para CSV con comillas y delimitadores variables. No hace falta SDK de pagos ni exponer un servidor. No agregar paquetes vacíos. El navegador y Playwright quedan diferidos.
+
+Desde el 29 de diciembre de 2026, [PDF.js de Mozilla](https://github.com/mozilla/pdf.js) (`pdfjs-dist` 6.5.438) es la única dependencia directa nueva. Incluye tipos y acceso a fragmentos de texto con posiciones en Node 24 para Linux y Windows. Permite reconstruir las líneas de la tabla sin renderizar ni usar OCR. npm resuelve su dependencia opcional de canvas por plataforma. La extracción se limita a un hilo local y la validación de fechas e importes se prueba también sin PDF.js.
 
 ## ADR 2 · Propuesto, persistencia y presentación
 

@@ -1,6 +1,6 @@
 # Seguridad
 
-El alcance actual incluye la CLI de reportes, su asistente de PowerShell, el procesamiento de CSV y la integración continua. El titular verificó el listado, la búsqueda y la descarga por nombre. La generación por API sigue en evaluación. La CLI limita los destinos y las operaciones permitidas, pero una credencial de producción puede tener permisos adicionales fuera de ella.
+El alcance actual incluye la CLI de reportes, su asistente de PowerShell, el procesamiento de CSV y PDF locales y la integración continua. El titular verificó el listado, la búsqueda y la descarga por nombre. La generación por API sigue en evaluación. La CLI limita los destinos y las operaciones permitidas, pero una credencial de producción puede tener permisos adicionales fuera de ella.
 
 ## Comunicar una vulnerabilidad
 
@@ -12,6 +12,6 @@ Si una credencial quedó expuesta, revocala o rotala desde el proveedor, revisá
 
 ## Pruebas locales
 
-Usá la demo sin credenciales para desarrollar. Para una prueba autorizada, revisá primero el código y las dependencias, aplicá privilegios mínimos y usá un equipo privado sin transcripción. Seguí la [guía local](docs/testing/mercado-pago-windows.md). No ejecutes código de terceros con secretos. Compartí solamente resultados sanitizados después de revisarlos.
+Usá la demo sin credenciales para desarrollar. Analizá únicamente documentos oficiales obtenidos por vos. El límite del hilo de extracción no reemplaza el aislamiento del sistema operativo. Para una prueba autorizada, revisá primero el código y las dependencias, aplicá privilegios mínimos y usá un equipo privado sin transcripción. Seguí la [guía local](docs/testing/mercado-pago-windows.md). No ejecutes código de terceros con secretos. Compartí solamente resultados sanitizados después de revisarlos.
 
 [Modelo de amenazas](docs/security/amenazas.md) · [Controles de publicación](docs/security/publicacion.md)

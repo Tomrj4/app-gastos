@@ -1,6 +1,6 @@
 # Mercado Pago · Todas las transacciones
 
-Revisión del 28 de diciembre de 2026 para una cuenta personal argentina. [Prueba en Windows](../testing/mercado-pago-windows.md) · [Evidencia](../testing/resultados.md) · [Matriz de contraste](../testing/matriz-mp.md).
+Revisión del 29 de diciembre de 2026 para una cuenta personal argentina. [Prueba en Windows](../testing/mercado-pago-windows.md) · [Evidencia](../testing/resultados.md) · [Matriz de contraste](../testing/matriz-mp.md).
 
 **Resultado del titular.** El titular generó un reporte en el panel y descargó el mismo CSV por API mediante una búsqueda por nombre exacto. La respuesta fue HTTP 200, `text/csv` y contenido no vacío con el mismo SHA-256 que la copia del panel. Esta comprobación se hizo directamente en PowerShell. La nueva CLI reproduce ese recorrido con transporte simulado. El 404 de generación puntual, la automatización y la cobertura por clase siguen abiertos.
 
@@ -70,7 +70,9 @@ Si Mercado Pago ya genera periódicamente o el titular lo habilita en otra etapa
 
 El [glosario](https://www.mercadopago.com.ar/developers/es/docs/checkout-api-orders/resources/reports/account-money/report-fields) describe `SOURCE_ID` como identificador de operación. No acredita unicidad por fila ni entre cuentas. El [fixture sintético](../../packages/parsers/src/settlement.fixture.ts) reproduce las doce columnas, `;`, decimales con punto y fechas con milisegundos y desplazamiento. El [analizador](../../packages/parsers/src/settlement.ts) conserva temporalmente cada fila original, también con referencias repetidas, separa fecha civil e instante UTC y representa importes en centésimas enteras exactas. No redondea, totaliza ni persiste. Si faltan moneda o categoría quedan sin determinar. Las demás variantes conservan el análisis genérico.
 
-Un signo indica dirección aritmética. `SETTLEMENT`, el medio de pago o un campo vacío no distinguen consumo, transferencia, ingreso ni rendimiento. La muestra carecía de comercio y descripción. Faltan contrastes específicos para tarjetas vinculadas y las demás clases de la matriz.
+Un signo indica dirección aritmética. `SETTLEMENT`, el medio de pago o un campo vacío no distinguen consumo, transferencia, ingreso ni rendimiento. La muestra carecía de comercio y descripción. El titular confirmó brechas en compras financiadas con tarjetas externas y Mercado Crédito. Se prioriza el reporte de API para movimientos de dinero en cuenta. La [matriz de cobertura](cobertura.md) indica las fuentes complementarias.
+
+El resumen mensual en pesos aporta fecha civil, descripción, referencia, valor y saldo posterior. La conciliación interna de la CLI comprueba esos movimientos exclusivamente contra el propio documento. La [relación entre cuentas](../architecture/modelo.md#movimientos-y-operaciones) explica por qué una referencia puede identificar dos filas legítimas de signo contrario.
 
 Para deduplicar en otra etapa, distinguir relectura del mismo archivo (cuenta, fuente, huella del contenido y posición de fila) de solapamiento entre archivos. Contrastar por cuenta y fuente una clave candidata con referencia, tipo, instante, moneda comprobada e importe exacto. Medir colisiones, repeticiones legítimas, correcciones y faltantes antes de adoptar una clave. Conservar ambos originales y dejar en revisión las coincidencias dudosas. No descartar filas por `SOURCE_ID` o fecha e importe.
 

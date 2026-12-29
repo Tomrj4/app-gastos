@@ -1,6 +1,6 @@
 # Hoja de ruta
 
-**Prioridad inmediata** · Reproducir en la CLI la descarga por nombre ya validada en PowerShell con la [guía local](docs/testing/mercado-pago-windows.md) y determinar si la programación del proveedor permite prescindir del POST puntual.
+**Prioridad inmediata** · Validar en privado el resumen mensual y, por separado, la CLI del [PR #3](https://github.com/Tomrj4/app-gastos/pull/3) con la [guía local](docs/testing/mercado-pago-windows.md). La prueba directa de la API ya confirmó la descarga por nombre.
 
 ## 1 · Verificar la información disponible
 
@@ -11,6 +11,9 @@
 - [x] Confirmar búsqueda autenticada y obtención manual de un CSV de siete días desde el panel. Probar detalle anidado y CSV local con datos inventados.
 - [x] Verificar por API el detalle con JSON y CSV, la búsqueda por nombre exacto y la descarga. El titular confirmó que el SHA-256 coincide con el archivo del panel.
 - [x] Consultar la programación en modo lectura y distinguir la frecuencia configurada de la activación.
+- [x] Leer resúmenes PDF de Mercado Pago en memoria y conciliar por fila y período con documentos sintéticos.
+- [ ] Contrastar el parser local con el PDF oficial. Comparar movimientos de dinero en cuenta entre API, actividad y resumen sobre el período común.
+- [ ] Priorizar las fuentes de BBVA para sus compras financiadas. Investigar dónde observar la compra original de Mercado Crédito además del débito posterior.
 - [ ] Probar `resolve` y `analyze` con selección explícita en Windows. Confirmar la representación de `report.status` y el motivo de `archivo_ambiguo` en `entry` si vuelve a ocurrir.
 - [ ] Aclarar el vínculo entre identificadores y observar el listado durante la preparación si se presenta otra oportunidad. Confirmar el 404 del POST, permisos, cuotas, costos y viabilidad de reportes programados para particulares.
 - [ ] Contrastar las ocho clases con la actividad oficial, incluidas tarjetas vinculadas. Medir retrasos, colisiones de referencias y solapamientos antes de deduplicar.
@@ -24,7 +27,7 @@ Probar consentimiento delegado de Graph en cuenta personal, delta por carpeta, r
 
 ## 3 · Con fuentes validadas y autorización
 
-Probar PostgreSQL y Drizzle, aislamiento, cifrado, scheduler con recuperación y trazabilidad. Medir tiempo, cuotas y costo antes de desplegar. Verificar deduplicación, transferencias propias, cuotas y pagos de resumen. Recién entonces construir la PWA de consulta con calidad y cobertura visibles. Hogar compartido, presupuestos e IA quedan fuera del MVP.
+Probar PostgreSQL y Drizzle, aislamiento, cifrado, scheduler con recuperación y trazabilidad. Medir tiempo, cuotas y costo antes de desplegar. Verificar deduplicación, transferencias propias, cuotas y pagos de resumen. Construir la PWA con cobertura visible y el [apartado de importación manual de PDF, CSV y XLSX](docs/architecture/modelo.md#importación-manual-prevista). Hogar compartido, presupuestos e IA quedan fuera del MVP.
 
 ## 4 · Demostración pública futura
 

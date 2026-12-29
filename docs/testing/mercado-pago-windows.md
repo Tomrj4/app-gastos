@@ -2,14 +2,14 @@
 
 Usá PowerShell 7.2 o posterior, Git, Node 24.12 o posterior de la serie 24 y npm 11. Desde la raíz de una copia de confianza, ejecutá un bloque por vez en la misma terminal. Evitá transcripciones, carpetas sincronizadas, grabaciones y equipos compartidos. Revisá el código del PR antes de usar datos privados.
 
-**Reutilizá el reporte de siete días de Todas las transacciones.** Todo el procedimiento usa lectura local o GET. No ejecutes `request` ni guardes cambios en el panel. Tras ingresar el token, si interrumpís la prueba pasá al cierre del paso 7.
+**Para probar el PDF solo necesitás los pasos 1 y 2.** La prueba de la API es independiente y reutiliza el reporte de siete días de Todas las transacciones. No ejecutes `request` ni guardes cambios en el panel. Si interrumpís una prueba con token, pasá al cierre del paso 7.
 
 ## 1. Actualizar y validar sin credenciales
 
-Para probar la rama del PR, usá este bloque. Después de la fusión, reemplazá el valor de `$rama` por `'main'`.
+Este bloque selecciona el borrador que incluye el lector de PDF. El PR #3 cubre la API y los CSV. Cuando la importación esté integrada en `main`, usá esa rama.
 
 ```powershell
-$rama = 'fix/mercadopago-real-reports-contract'
+$rama = 'feat/mercadopago-monthly-statement'
 if (git status --porcelain) { throw 'Hay cambios locales. Preservalos antes de continuar.' }
 git fetch origin
 if ($LASTEXITCODE) { throw 'Falló fetch' }
@@ -36,7 +36,24 @@ if ($LASTEXITCODE) { throw 'Falló PowerShell' }
 
 La demo tiene dos filas ficticias. Si una política impide ejecutar scripts, revisala con el administrador. No desactives protecciones.
 
-## 2. Analizar la copia del panel sin token
+## 2. Comprobar el resumen mensual en pesos sin token
+
+Elegí el **PDF original con texto extraíble**, guardado fuera del repositorio. Una vez instaladas las dependencias podés desconectarte. El asistente no carga `.env`. Escribí la ruta absoluta cuando se solicite, sin comillas.
+
+```powershell
+$pdf = Read-Host 'Ruta completa del PDF mensual'
+& $cli -CommandArgs @('statement',$pdf)
+& $cli -CommandArgs @('diagnose','statement',$pdf)
+Remove-Variable pdf
+```
+
+La primera salida es privada. Comprobá mes, moneda y cantidad de movimientos con el original. `conciliado=true` requiere que cada saldo posterior, las entradas, las salidas y el saldo final coincidan al centavo. La segunda salida es el diagnóstico compartible. El fallo termina con código 1. Revisá la página y la fila en privado si se indican. No edites las cifras para forzar la conciliación ni compartas el archivo.
+
+El lector admite hasta 8 MiB y 100 páginas con texto horizontal sin rotación, con encabezado de tabla en cada página, fecha `DD-MM-AAAA` al comienzo de cada movimiento, referencia y dos importes en un mismo renglón. Puede haber continuaciones de descripción dentro de la página. Reconoce el período numérico o escrito en español y montos con coma y dos decimales. La extracción tiene 30 segundos y límites de texto. PDF escaneados, protegidos con contraseña, páginas sin movimientos y diseños distintos pueden quedar sin interpretar. La prueba local no guarda ni cruza registros.
+
+**Fin de la prueba del PDF.** El resto de la guía es opcional.
+
+### Analizar un CSV ya descargado
 
 Si conservás el CSV, indicá su ruta absoluta local sin comillas. Mantenelo fuera del repositorio y de unidades compartidas. Si solo está en el panel, podés descargar el **mismo** reporte en CSV. No lo conviertas con Excel. Si no tenés la copia, seguí al paso 3.
 
