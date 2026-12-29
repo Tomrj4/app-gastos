@@ -6,7 +6,7 @@ Usá PowerShell 7.2 o posterior, Git, Node 24.12 o posterior de la serie 24 y np
 
 ## 1. Actualizar y validar sin credenciales
 
-Este bloque selecciona el borrador que incluye el lector de PDF. El PR #3 cubre la API y los CSV. Cuando la importación esté integrada en `main`, usá esa rama.
+El bloque selecciona el PR #4 para probar el PDF. Para validar el PR #3 en otra sesión, usá `$rama = 'fix/mercadopago-real-reports-contract'` en la primera línea y seguí los pasos 1, 3, 4, 5 y 7.
 
 ```powershell
 $rama = 'feat/mercadopago-monthly-statement'
@@ -74,11 +74,11 @@ En Mercado Pago Developers, en la aplicación autorizada, usá el Access Token d
 ```powershell
 $token = Read-Host 'Access Token de producción' -AsSecureString
 if (!$token.Length) { throw 'Token vacío' }
-& $cli -Token $token -CommandArgs @('check')
 & $cli -Token $token -CommandArgs @('list')
+if ($LASTEXITCODE) { throw 'Falló el listado. Pasá al cierre del paso 7.' }
 ```
 
-Esperá `listado autorizado`. Solo si identificás la fila del reporte existente usá su `id` de tarea en el paso 4. `report_id` puede estar vacío. Ante fallo de esquema usá `diagnose list` en el paso 6. Ante 401, 403 o 429 detené las consultas y revisá el [tratamiento de errores](../integrations/mercado-pago.md).
+Solo si identificás la fila del reporte existente usá su `id` de tarea en el paso 4. `report_id` puede estar vacío. Ante fallo de esquema usá `& $cli -Token $token -CommandArgs @('diagnose','list')` antes del cierre. Ante 401, 403 o 429 detené las consultas y revisá el [tratamiento de errores](../integrations/mercado-pago.md).
 
 ## 4. Verificar el detalle y obtener el ID del reporte
 
@@ -95,7 +95,7 @@ Para el caso observado, buscá `contrato=anidado`, `estado=available` y `csv=uni
 if ($LASTEXITCODE) { throw 'No hay un CSV verificado. Pasá al paso 6.' }
 ```
 
-`resolve` lee el detalle y busca el nombre exacto del CSV sin descargarlo. Para el reporte del panel se espera `status=processed` y `format=CSV`. El campo **`idReporte` es privado** y pertenece al resultado de esa búsqueda. Aunque `coincideId=false`, podés seleccionar explícitamente ese reporte. Nunca uses el ID de tarea o `report.id` como sustituto.
+`resolve` lee el detalle y busca el nombre exacto del CSV sin descargarlo. Para el reporte del panel se espera `status=processed` y `format=CSV`, incluso si el proveedor devuelve `offset=1` para el único resultado. No agregues parámetros de paginación a `resolve`. El campo **`idReporte` es privado** y pertenece al resultado de esa búsqueda. Aunque `coincideId=false`, podés seleccionar explícitamente ese reporte. Nunca uses el ID de tarea o `report.id` como sustituto.
 
 ## 5. Seleccionar y descargar en memoria
 
@@ -116,7 +116,7 @@ if ([string]::IsNullOrWhiteSpace($reporte)) { throw 'Selección cancelada' }
 if ($LASTEXITCODE) { throw 'Descarga interrumpida. Pasá al paso 6.' }
 ```
 
-La CLI vuelve a leer la tarea y busca con `file_name`. Solo descarga si encuentra un resultado único, disponible, con el mismo nombre, formato CSV y el ID seleccionado. No vuelve a buscar por ID. Compará los agregados privados con el paso 2. La CLI no guarda el archivo ni imprime su hash.
+La CLI vuelve a leer la tarea y busca con `file_name`. Solo descarga si encuentra un resultado único, disponible, con el mismo nombre, formato CSV y el ID seleccionado. No vuelve a buscar por ID. Si analizaste la copia local, compará los agregados privados con el paso 2. Si todo coincide, pasá al cierre del paso 7. La CLI no guarda el archivo ni imprime su hash.
 
 ## 6. Diagnóstico opcional y programación
 

@@ -32,7 +32,7 @@ El titular observó un archivo `json` y otro `csv`. La [guía de exportación](h
 
 1. `resolve ID_TAREA` consulta `GET /task/{task-id}`. Exige `available` principal. La versión anterior rechazaba `report.status` vacío tras quitar espacios. Se reprodujo el fallo con ese valor. El diagnóstico distingue campo ausente, nulo o vacío sin atribuir al proveedor una variante concreta. Un valor interno desconocido o incompatible bloquea la descarga.
 2. Elegir un único CSV por nombre simple y tipo `csv`, `text/csv` o `application/csv`. Se admite JSON complementario (`json` o `application/json` con extensión `.json`) y se conserva el soporte de metadatos XLSX. Solo el CSV puede descargarse. No se consumen las URL. Tipos desconocidos, extensiones contradictorias, rutas y varios CSV bloquean la selección.
-3. Buscar por `GET /search?file_name=…` sin filtros de ID, con coincidencia exacta de mayúsculas. Exigir página completa desde cero con **un solo resultado**, ID válido, `format=CSV` y disponibilidad (`processed` en producción, también se admiten `available` y `done`). `resolve` muestra en privado el `idReporte` encontrado. `diagnose resolve` omite el ID.
+3. Buscar por `GET /search?file_name=…` sin filtros de ID, con coincidencia exacta de mayúsculas. Exigir `total=1` y **un solo resultado** con ID válido, `format=CSV` y disponibilidad (`processed` en producción, también se admiten `available` y `done`). Solo en esta búsqueda se acepta `offset=1` además de `0`. `resolve` muestra en privado el `idReporte` encontrado. `diagnose resolve` omite el ID.
 4. `analyze ID_TAREA ID_REPORTE` repite los dos GET y compara el ID seleccionado con el del resultado actual. Si el ID de la tarea y el del detalle difieren, el segundo argumento es obligatorio. Si coinciden, es opcional y se verifica siempre que se indique. El ID seleccionado permite elegir el reporte verificado independientemente. No demuestra equivalencia entre los identificadores. Si hay dudas sobre el período, contrastar con `search` o conservar la copia local.
 5. Solo entonces usar `GET /{file_name}` en la base fija. La CLI acepta `text/csv`, `application/csv`, `text/plain` y `application/octet-stream` con validación UTF-8 y de estructura CSV. Analiza el archivo en memoria. El hash se comparó en la prueba manual y queda fuera del diagnóstico.
 
@@ -42,7 +42,7 @@ El titular observó un archivo `json` y otro `csv`. La [guía de exportación](h
 
 | `motivo` de `diagnose`     | Condición que detiene la descarga                                               |
 | -------------------------- | ------------------------------------------------------------------------------- |
-| `offset_no_inicial`        | La respuesta comienza después de la primera página.                             |
+| `offset_no_inicial`        | Offset distinto de cero en una búsqueda por ID o fuera del caso admitido por nombre. |
 | `pagina_incompleta`        | El total anunciado supera las filas recibidas.                                  |
 | `paginacion_inconsistente` | Se recibieron más filas que el total o el límite informado.                     |
 | `coincidencias_multiples`  | Varias filas coinciden con el filtro o comparten el nombre del archivo elegido. |
