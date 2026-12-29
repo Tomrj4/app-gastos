@@ -7,6 +7,7 @@ Trabajá en la copia existente desde la raíz con Node 24 y npm 11. Revisá `git
 - En PowerShell 7 usá scripts/Test-MpReport.ps1 sin credenciales. Solo compartir el JSON de diagnose. No agregar rutas sin una referencia oficial y pruebas de método y destino.
 - No imprimir secretos, enlaces firmados, errores HTTP crudos ni contenido de archivos. No solicitar datos sensibles por chat. Sin IA externa, scraping, PUSH o Android.
 - TypeScript estricto con sintaxis borrable por Node. Validar fronteras externas. Importes exactos, moneda original, UTC para instantes y fecha civil separada. Separar hechos, inferencias y datos desconocidos.
+- Preferí cambios pequeños y casos de prueba que cubran un riesgo real. Compartí lógica cuando haya dos usos concretos. No anticipes importadores o servicios sin evidencia del formato.
 - Documentá proveedor, fecha, evidencia y límites. Un mock o una API comercial no acredita cobertura personal.
 
 ## Repositorio público y portfolio

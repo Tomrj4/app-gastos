@@ -118,17 +118,17 @@ export function inspectCsv(csv: string) {
     dynamicTyping: false,
     preview: 50002,
   });
-  const [raw, ...rows] = result.data;
+  const [header, ...rows] = result.data;
   if (
     result.errors.length ||
-    !raw ||
-    raw.length > 150 ||
+    !header ||
+    header.length > 150 ||
     rows.length > 50000 ||
     result.meta.truncated
   ) {
     throw new CsvError("CSV inválido o por encima del límite de filas o columnas.");
   }
-  const headers = raw.map((h) => h.trim().toUpperCase());
+  const headers = header.map((h) => h.trim().toUpperCase());
   if (
     headers.includes("") ||
     new Set(headers).size !== headers.length ||
@@ -146,12 +146,21 @@ export function inspectCsv(csv: string) {
     key,
     indices: names.map((n) => headers.indexOf(n)).filter((i) => i >= 0),
   }));
+  // El perfil personal ya interpreta TRANSACTION_AMOUNT al normalizar la fila.
+  const extraAmounts = headers.flatMap((name, index) =>
+    candidates.importe.includes(name) && !(personal && name === "TRANSACTION_AMOUNT")
+      ? [index]
+      : [],
+  );
   const missing: Record<string, number> = {};
   const counts: Record<string, number> = {};
   let invalidAmounts = 0;
   for (const row of rows) {
     if (row.length !== headers.length) throw new CsvError("Cantidad irregular de columnas.");
-    let invalidAmount = false;
+    let invalidAmount = extraAmounts.some((index) => {
+      const value = row[index]?.trim();
+      return value && minorUnits(value) === null;
+    });
     if (personal) {
       const raw = Object.fromEntries(headers.map((h, i) => [h, row[i] ?? ""]));
       const item = normalizeSettlement(raw);
@@ -178,7 +187,6 @@ export function inspectCsv(csv: string) {
         const safe = !type ? "SIN_TIPO" : types.has(type) ? type : "OTRO";
         counts[safe] = (counts[safe] ?? 0) + 1;
       }
-      if (key === "importe" && values.some((v) => minorUnits(v) === null)) invalidAmount = true;
     }
     if (invalidAmount) invalidAmounts++;
   }
