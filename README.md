@@ -7,7 +7,7 @@
 
 Proyecto personal de una plataforma web para gestionar las finanzas personales en Argentina. Busca automatizar el registro, el procesamiento y el análisis de movimientos mediante integraciones autorizadas con bancos y billeteras digitales.
 
-**La CLI analiza CSV y comprueba resúmenes mensuales en PDF de Mercado Pago sin conexión.** Verifica los totales y el saldo después de cada movimiento. El titular [validó el lector](docs/testing/resultados.md) con un PDF oficial. Falta comprobar la CLI completa en Windows con ese documento.
+**La CLI descarga reportes CSV existentes de Mercado Pago y concilia resúmenes mensuales en PDF.** El titular [validó ambos recorridos en Windows](docs/testing/resultados.md) con la API oficial y un resumen real. Los archivos locales se procesan sin conexión.
 
 ## El problema
 
@@ -22,7 +22,7 @@ La estrategia combina captura automática por APIs oficiales y correo autorizado
 | Etapa         | Alcance                                                                                                                                               |
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Implementado  | Monorepositorio, cliente de terminal (CLI) de reportes, análisis de CSV y PDF en memoria, diagnóstico anonimizado, pruebas y controles de publicación |
-| En validación | Descarga por API verificada por el titular con el mismo CSV del panel. Faltan la generación por API y el contraste de cobertura personal              |
+| En validación | Cobertura por tipo de movimiento y disponibilidad de la generación automática de reportes para cuentas personales                                     |
 | Planificado   | Microsoft Graph, sincronización programada, persistencia, conciliación, categorización, panel web y aplicación web progresiva (PWA)                   |
 
 ## Integraciones
@@ -55,8 +55,8 @@ flowchart TD
   DB --> Web["Aplicación web"]
   classDef actual fill:#dcfce7,stroke:#15803d,color:#14532d,stroke-width:2px
   classDef futuro fill:#f1f5f9,stroke:#64748b,color:#1e293b,stroke-dasharray:5 4
-  class CLI,CSV,PDF actual
-  class MP,Mail,Sync,Norm,Dedup,Match,Cat,DB,Web futuro
+  class MP,CLI,CSV,PDF actual
+  class Mail,Sync,Norm,Dedup,Match,Cat,DB,Web futuro
 ```
 
 [Modelo financiero](docs/architecture/modelo.md) · [Decisiones de arquitectura](docs/architecture/decisiones.md)
@@ -74,7 +74,7 @@ flowchart TD
 
 ## Seguridad y privacidad
 
-El proyecto prioriza fuentes autorizadas y permisos mínimos. La CLI no pide contraseñas bancarias y procesa los archivos en memoria. Las pruebas usan datos ficticios. Mantené las credenciales y los datos financieros reales fuera del código, los issues y los registros públicos.
+El proyecto prioriza fuentes autorizadas y permisos mínimos. La CLI no pide contraseñas bancarias y procesa los archivos en memoria. Las pruebas automatizadas usan datos ficticios. Mantené las credenciales y los datos financieros reales fuera del código, los issues y los registros públicos.
 
 [Política de seguridad](SECURITY.md) · [Privacidad](PRIVACY.md) · [Cómo contribuir](CONTRIBUTING.md)
 
@@ -103,7 +103,7 @@ Solo el segundo JSON se puede compartir tras revisarlo. Consultá la [guía de W
 
 ## Próximos pasos
 
-Primero, [validar Mercado Pago en Windows](docs/testing/mercado-pago-windows.md) y completar en privado la [matriz de cobertura](docs/testing/matriz-mp.md). Después, evaluar las fuentes de correo y la sincronización. La [hoja de ruta](ROADMAP.md) incluye una futura demo web con datos sintéticos.
+Comparar la actividad, el CSV y el resumen durante el período común con la [matriz de cobertura](docs/testing/matriz-mp.md). Sigue pendiente confirmar la generación automática de reportes. La solicitud puntual por API devolvió HTTP 404. Ver la [hoja de ruta](ROADMAP.md).
 
 ## Autoría
 

@@ -1,6 +1,6 @@
 # Informe de etapa 1
 
-## Distribución del resumen mensual · 29 de diciembre de 2026
+## Resumen mensual de Mercado Pago en Windows · 29 de diciembre de 2026
 
 En la prueba privada de `709989e`, PDF.js extrajo el texto del resumen oficial y el lector devolvió `formato_incompatible`. Se reprodujo el rechazo con un PDF inventado y se corrigió la lectura del encabezado de tres líneas, los totales por etiqueta y las descripciones centradas.
 
@@ -8,11 +8,11 @@ Pasaron las 111 pruebas de Vitest. Además de conciliar al centavo, se verificó
 
 **Validación externa de [`e038043`](https://github.com/Tomrj4/app-gastos/commit/e0380438f0cd279cc75bbeca3bec0f7d9489dec0).** El titular ejecutó el lector de forma independiente sobre un PDF oficial de Mercado Pago. Comparó cada movimiento con sus celdas originales. Coincidieron las fechas, las descripciones multilínea, los identificadores, los importes, los saldos posteriores y las posiciones en el documento. La conciliación fue exacta y se conservaron ambos movimientos de cada par con igual referencia, igual importe absoluto y signos opuestos.
 
-La evidencia corresponde a ese documento. Queda pendiente ejecutar la [CLI completa en Windows](mercado-pago-windows.md) con el mismo PDF, sin token.
+**Validación final en Windows.** El titular ejecutó [la CLI completa](mercado-pago-windows.md) con el mismo PDF oficial, sin token. `statement` leyó todos los movimientos y concilió al centavo cada saldo posterior, las entradas, las salidas y el saldo final. `diagnose statement` confirmó el resultado sin revelar datos del resumen. Esta conciliación comprueba la coherencia interna del documento. La cobertura de la API se evalúa por separado.
 
 ## Auditoría y resumen mensual · 29 de diciembre de 2026
 
-Se trabajó sobre `1cd3c51` del [PR #3](https://github.com/Tomrj4/app-gastos/pull/3), cuya validación final con credenciales reales sigue pendiente. El titular pudo conciliar el documento oficial por su cuenta. Las pruebas automatizadas usan exclusivamente datos inventados.
+La auditoría inicial comparó `1cd3c51` del [PR #3](https://github.com/Tomrj4/app-gastos/pull/3) con el saneamiento y la primera versión del lector, antes de adaptar el formato del PDF oficial. Las pruebas automatizadas usan exclusivamente datos inventados.
 
 | Indicador                                               | Base | Tras saneamiento | Con PDF |
 | ------------------------------------------------------- | ---: | ---------------: | ------: |
@@ -25,17 +25,19 @@ Se trabajó sobre `1cd3c51` del [PR #3](https://github.com/Tomrj4/app-gastos/pul
 - El código nuevo separa extracción acotada con [PDF.js](../architecture/decisiones.md) e interpretación financiera. CSV y PDF comparten validación de fechas civiles y centésimas enteras. Se probó un PDF generado en memoria con dos páginas, encabezados repetidos, una descripción en dos líneas y dos movimientos opuestos con referencia compartida. Se verificaron errores de fechas, importes, saldos parciales, entradas, salidas, saldo final y documento incompatible.
 - El asistente de PowerShell verificó lectura local, salida anonimizada y código 1 ante una diferencia de un centavo. La [guía](mercado-pago-windows.md) explica los límites y la prueba de la CLI en Windows.
 
-## Descarga por nombre exacto · 28 de diciembre de 2026
+## Descarga por nombre exacto · 28 y 29 de diciembre de 2026
 
 **Comprobado por el titular en producción.** El listado y la lectura de programación funcionaron. El detalle de la tarea devolvió `available`, un ID distinto del consultado, un JSON y un CSV. Al filtrar `/search` por el nombre exacto del CSV apareció un único reporte con ID, `processed` y `CSV`. La descarga directa por la ruta oficial devolvió HTTP 200, `text/csv` y un archivo no vacío. El SHA-256 coincidió con el de la copia del panel. No se publican nombres, identificadores, huellas ni configuración privada.
 
-**Investigación.** Con el cliente anterior se reprodujo `esquema_incompatible` en `status` usando una cadena interna vacía o con espacios. El valor real todavía podría ser nulo. Además, el selector anterior rechazaba la extensión complementaria `.json`. Para `entry` el mensaje anterior agrupaba varias causas de ambigüedad. El nuevo [diagnóstico por motivo](../integrations/mercado-pago.md#ambigüedad-de-entry) permite diferenciarlas sin publicar la paginación.
+**Investigación.** Con el cliente anterior se reprodujo `esquema_incompatible` en `status` usando una cadena interna vacía o con espacios. Además, el selector anterior rechazaba la extensión complementaria `.json`. Para `entry` el mensaje anterior agrupaba varias causas de ambigüedad. El nuevo [diagnóstico por motivo](../integrations/mercado-pago.md#ambigüedad-de-entry) permite diferenciarlas sin publicar la paginación.
 
 **Pruebas de la CLI.** Pasaron 95 pruebas de Vitest, TypeScript y Biome. También se ejecutó el asistente de PowerShell con una credencial ficticia y respuestas simuladas para `diagnose status`, `resolve`, `analyze` y `diagnose entry`. El transporte sintético reproduce la selección explícita y verifica la secuencia de GET por tarea, nombre exacto y archivo. Se comprobó que el cliente rechaza páginas incompletas, nombres o formatos incompatibles, resultados adicionales y cambios del ID elegido. No se usaron credenciales de Mercado Pago ni archivos del titular.
 
 **Seguimiento del 29 de diciembre.** El titular obtuvo `archivo_ambiguo` (`offset_no_inicial`) en `resolve`. Tanto sin paginación explícita como con `offset=0&limit=30`, la búsqueda por nombre devolvió `offset=1`, `limit=30`, `total=1` y una fila. Se reprodujo el fallo y se comprobó la corrección con respuestas simuladas. La búsqueda por ID sigue exigiendo `offset=0`.
 
-**Próximo contraste.** Volver a ejecutar `diagnose status`, `resolve` y `analyze` con el mismo reporte según la [guía de Windows](mercado-pago-windows.md). La coincidencia de archivos acredita esa descarga concreta. Quedan abiertas la validación del cliente actualizado en producción, la relación entre IDs, la generación puntual o programada y la [cobertura por clase](matriz-mp.md).
+**Validación final en Windows.** El titular se autenticó con la CLI y consultó el listado y el detalle por la API oficial. `diagnose status` reconoció el estado interno vacío. `resolve` identificó un único reporte disponible en formato CSV por coincidencia exacta del nombre. Tras la selección explícita, `analyze` repitió la verificación, descargó el archivo y lo analizó en memoria sin errores de interpretación de fechas o importes.
+
+**Alcance.** Se verificó la lectura de un reporte existente. El CSV carecía de moneda y contraparte, y el medio de pago no siempre figuraba. Quedan pendientes la [cobertura por clase](matriz-mp.md) y la generación automática de reportes.
 
 ## Primera adaptación del detalle anidado · 28 de diciembre de 2026
 

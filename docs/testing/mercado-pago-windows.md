@@ -1,15 +1,15 @@
 # Validar el reporte existente en Windows
 
-Usá PowerShell 7.2 o posterior, Git, Node 24.12 o posterior de la serie 24 y npm 11. Desde la raíz de una copia de confianza, ejecutá un bloque por vez en la misma terminal. Evitá transcripciones, carpetas sincronizadas, grabaciones y equipos compartidos. Revisá el código del PR antes de usar datos privados.
+Usá PowerShell 7.2 o posterior, Git, Node 24.12 o posterior de la serie 24 y npm 11. Desde la raíz de una copia de confianza, ejecutá un bloque por vez en la misma terminal. Evitá transcripciones, carpetas sincronizadas, grabaciones y equipos compartidos. Revisá el código antes de usar datos privados.
 
 **Para probar el PDF solo necesitás los pasos 1 y 2.** La prueba de la API es independiente y reutiliza el reporte de siete días de Todas las transacciones. No ejecutes `request` ni guardes cambios en el panel. Si interrumpís una prueba con token, pasá al cierre del paso 7.
 
 ## 1. Actualizar y validar sin credenciales
 
-El bloque selecciona el PR #4 para probar el PDF. Para validar el PR #3 en otra sesión, usá `$rama = 'fix/mercadopago-real-reports-contract'` en la primera línea y seguí los pasos 1, 3, 4, 5 y 7.
+Para repetir la prueba de la API, seguí los pasos 1, 3, 4, 5 y 7. El paso 2 permite comparar el CSV local y el 6 ofrece diagnósticos opcionales.
 
 ```powershell
-$rama = 'feat/mercadopago-monthly-statement'
+$rama = 'main'
 if (git status --porcelain) { throw 'Hay cambios locales. Preservalos antes de continuar.' }
 git fetch origin
 if ($LASTEXITCODE) { throw 'Falló fetch' }
@@ -38,7 +38,7 @@ La demo tiene dos filas ficticias. Si una política impide ejecutar scripts, rev
 
 ## 2. Comprobar el resumen mensual en pesos sin token
 
-Para comprobar la CLI del PR #4, usá el **mismo PDF original** que validaste con el lector de `e038043`. Guardalo fuera del repositorio. Una vez instaladas las dependencias podés desconectarte. El asistente no carga `.env`. Escribí la ruta absoluta cuando se solicite, sin comillas.
+Elegí el **resumen mensual original en pesos** con texto extraíble. Guardalo fuera del repositorio. Una vez instaladas las dependencias podés desconectarte. El asistente no carga `.env`. Escribí la ruta absoluta cuando se solicite, sin comillas.
 
 ```powershell
 $pdf = Read-Host 'Ruta completa del PDF mensual'

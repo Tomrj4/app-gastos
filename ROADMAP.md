@@ -1,6 +1,6 @@
 # Hoja de ruta
 
-**Prioridad inmediata** · Probar en Windows la CLI del resumen mensual y, por separado, la del [PR #3](https://github.com/Tomrj4/app-gastos/pull/3) con la [guía local](docs/testing/mercado-pago-windows.md). La prueba directa de la API ya confirmó la descarga por nombre.
+**Prioridad inmediata** · Contrastar la [cobertura de movimientos](docs/testing/matriz-mp.md) y confirmar si la cuenta admite la generación automática de reportes.
 
 ## 1 · Verificar la información disponible
 
@@ -11,10 +11,10 @@
 - [x] Confirmar búsqueda autenticada y obtención manual de un CSV de siete días desde el panel. Probar detalle anidado y CSV local con datos inventados.
 - [x] Verificar por API el detalle con JSON y CSV, la búsqueda por nombre exacto y la descarga. El titular confirmó que el SHA-256 coincide con el archivo del panel.
 - [x] Consultar la programación en modo lectura y distinguir la frecuencia configurada de la activación.
-- [x] Leer el resumen PDF de Mercado Pago en memoria. El titular verificó cada movimiento y la conciliación del período en un documento oficial.
-- [ ] Ejecutar `statement` y `diagnose statement` en Windows con el mismo PDF. Comparar movimientos de dinero en cuenta entre API, actividad y resumen sobre el período común.
+- [x] Validar en Windows la consulta autenticada, la resolución por nombre con `resolve` y la descarga y el análisis del CSV con `analyze`.
+- [x] Procesar el PDF mensual oficial con `statement` en Windows, conciliar saldos y totales al centavo y verificar la salida de `diagnose statement`.
+- [ ] Comparar los movimientos de dinero en cuenta entre la API, la actividad y el resumen durante el período común.
 - [ ] Priorizar las fuentes de BBVA para sus compras financiadas. Investigar dónde observar la compra original de Mercado Crédito además del débito posterior.
-- [ ] Probar `resolve` y `analyze` con selección explícita en Windows. Confirmar la representación de `report.status` y el motivo de `archivo_ambiguo` en `entry` si vuelve a ocurrir.
 - [ ] Aclarar el vínculo entre identificadores y observar el listado durante la preparación si se presenta otra oportunidad. Confirmar el 404 del POST, permisos, cuotas, costos y viabilidad de reportes programados para particulares.
 - [ ] Contrastar las ocho clases con la actividad oficial, incluidas tarjetas vinculadas. Medir retrasos, colisiones de referencias y solapamientos antes de deduplicar.
 - [ ] Evaluar el aporte del [contrato de Otras operaciones](docs/integrations/mercado-pago.md) para brechas comprobadas y confirmar habilitación antes de integrar.
