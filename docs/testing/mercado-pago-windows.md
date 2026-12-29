@@ -38,16 +38,18 @@ La demo tiene dos filas ficticias. Si una política impide ejecutar scripts, rev
 
 ## 2. Comprobar el resumen mensual en pesos sin token
 
-Elegí el **PDF original con texto extraíble**, guardado fuera del repositorio. Una vez instaladas las dependencias podés desconectarte. El asistente no carga `.env`. Escribí la ruta absoluta cuando se solicite, sin comillas.
+Para comprobar la CLI del PR #4, usá el **mismo PDF original** que validaste con el lector de `e038043`. Guardalo fuera del repositorio. Una vez instaladas las dependencias podés desconectarte. El asistente no carga `.env`. Escribí la ruta absoluta cuando se solicite, sin comillas.
 
 ```powershell
 $pdf = Read-Host 'Ruta completa del PDF mensual'
 & $cli -CommandArgs @('statement',$pdf)
+$estado = $LASTEXITCODE
 & $cli -CommandArgs @('diagnose','statement',$pdf)
 Remove-Variable pdf
+if ($estado -or $LASTEXITCODE) { throw 'Revisá el diagnóstico del PDF' }
 ```
 
-La primera salida es privada. Comprobá mes, moneda y cantidad de movimientos con el original. `conciliado=true` requiere que cada saldo posterior, las entradas, las salidas y el saldo final coincidan al centavo. La segunda salida es el diagnóstico compartible. El fallo termina con código 1. Revisá la página y la fila en privado si se indican. No edites las cifras para forzar la conciliación ni compartas el archivo.
+La primera salida es privada. Comprobá mes, moneda y cantidad de movimientos con el original. `conciliado=true` requiere que cada saldo posterior, las entradas, las salidas y el saldo final coincidan al centavo. En el diagnóstico compartible esperá `ok=true` y `conciliado=true`. El fallo termina con código 1. Revisá la página y la fila en privado si se indican. No edites las cifras para forzar la conciliación ni compartas el archivo.
 
 El lector admite hasta 8 MiB y 100 páginas con texto horizontal sin rotación, con encabezado de tabla en cada página. Admite el encabezado en una línea y el de tres con `ID de la` arriba y `operación` abajo. En este último, la fecha `DD-MM-AAAA`, la referencia y los dos importes quedan en el centro vertical de la fila. El lector comprueba que las líneas de descripción estén entre las columnas de fecha y referencia. Si no puede asignarlas con seguridad, devuelve `fila_invalida`.
 

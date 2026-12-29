@@ -4,11 +4,15 @@
 
 En la prueba privada de `709989e`, PDF.js extrajo el texto del resumen oficial y el lector devolvió `formato_incompatible`. Se reprodujo el rechazo con un PDF inventado y se corrigió la lectura del encabezado de tres líneas, los totales por etiqueta y las descripciones centradas.
 
-Pasaron las 111 pruebas de Vitest. Además de conciliar al centavo, se verificó el texto exacto de cada descripción, incluso en dos filas consecutivas con la misma fecha y referencia. Desplazar una línea fuera de su columna o del centro de la fila produce `fila_invalida` aun con saldos correctos. Queda pendiente repetir la [prueba privada](mercado-pago-windows.md) con el PDF oficial.
+Pasaron las 111 pruebas de Vitest. Además de conciliar al centavo, se verificó el texto exacto de cada descripción, incluso en dos filas consecutivas con la misma fecha y referencia. Desplazar una línea fuera de su columna o del centro de la fila produce `fila_invalida` aun con saldos correctos.
+
+**Validación externa de [`e038043`](https://github.com/Tomrj4/app-gastos/commit/e0380438f0cd279cc75bbeca3bec0f7d9489dec0).** El titular ejecutó el lector de forma independiente sobre un PDF oficial de Mercado Pago. Comparó cada movimiento con sus celdas originales. Coincidieron las fechas, las descripciones multilínea, los identificadores, los importes, los saldos posteriores y las posiciones en el documento. La conciliación fue exacta y se conservaron ambos movimientos de cada par con igual referencia, igual importe absoluto y signos opuestos.
+
+La evidencia corresponde a ese documento. Queda pendiente ejecutar la [CLI completa en Windows](mercado-pago-windows.md) con el mismo PDF, sin token.
 
 ## Auditoría y resumen mensual · 29 de diciembre de 2026
 
-Se trabajó sobre `1cd3c51` del [PR #3](https://github.com/Tomrj4/app-gastos/pull/3), cuya validación final con credenciales reales sigue pendiente. El titular pudo conciliar el documento oficial por su cuenta. El nuevo lector se probó exclusivamente con datos inventados.
+Se trabajó sobre `1cd3c51` del [PR #3](https://github.com/Tomrj4/app-gastos/pull/3), cuya validación final con credenciales reales sigue pendiente. El titular pudo conciliar el documento oficial por su cuenta. Las pruebas automatizadas usan exclusivamente datos inventados.
 
 | Indicador                                               | Base | Tras saneamiento | Con PDF |
 | ------------------------------------------------------- | ---: | ---------------: | ------: |
@@ -19,7 +23,7 @@ Se trabajó sobre `1cd3c51` del [PR #3](https://github.com/Tomrj4/app-gastos/pul
 - Se unificaron tres validaciones de IDs de entrada y se concentró el control del nombre de descarga en el destino HTTP. Se mantiene la validación independiente de metadatos antes de buscar. El CSV personal convierte una vez el importe principal. La prueba de normalización dejó de separar columnas manualmente. Git ahora excluye PDF con cualquier combinación de mayúsculas.
 - Se conservaron los contratos de Mercado Pago, los rechazos de seguridad, las pruebas de regresión y el contrato documental de correo sin ejecución. No se justificó unificar los formatos de origen ni introducir un sistema de importadores.
 - El código nuevo separa extracción acotada con [PDF.js](../architecture/decisiones.md) e interpretación financiera. CSV y PDF comparten validación de fechas civiles y centésimas enteras. Se probó un PDF generado en memoria con dos páginas, encabezados repetidos, una descripción en dos líneas y dos movimientos opuestos con referencia compartida. Se verificaron errores de fechas, importes, saldos parciales, entradas, salidas, saldo final y documento incompatible.
-- El asistente de PowerShell verificó lectura local, salida anonimizada y código 1 ante una diferencia de un centavo. La [guía](mercado-pago-windows.md) explica los límites y la validación pendiente con el formato real.
+- El asistente de PowerShell verificó lectura local, salida anonimizada y código 1 ante una diferencia de un centavo. La [guía](mercado-pago-windows.md) explica los límites y la prueba de la CLI en Windows.
 
 ## Descarga por nombre exacto · 28 de diciembre de 2026
 

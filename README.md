@@ -7,7 +7,7 @@
 
 Proyecto personal de una plataforma web para gestionar las finanzas personales en Argentina. Busca automatizar el registro, el procesamiento y el análisis de movimientos mediante integraciones autorizadas con bancos y billeteras digitales.
 
-**La CLI analiza CSV y comprueba resúmenes mensuales en PDF de Mercado Pago sin conexión.** Verifica los totales y el saldo después de cada movimiento. La lectura del PDF se probó con documentos sintéticos.
+**La CLI analiza CSV y comprueba resúmenes mensuales en PDF de Mercado Pago sin conexión.** Verifica los totales y el saldo después de cada movimiento. El titular [validó el lector](docs/testing/resultados.md) con un PDF oficial. Falta comprobar la CLI completa en Windows con ese documento.
 
 ## El problema
 

@@ -42,7 +42,7 @@ El titular observó un archivo `json` y otro `csv`. La [guía de exportación](h
 
 | `motivo` de `diagnose`     | Condición que detiene la descarga                                               |
 | -------------------------- | ------------------------------------------------------------------------------- |
-| `offset_no_inicial`        | Offset distinto de cero en una búsqueda por ID o fuera del caso admitido por nombre. |
+| `offset_no_inicial`        | Offset no admitido para el filtro y la cantidad de resultados.                  |
 | `pagina_incompleta`        | El total anunciado supera las filas recibidas.                                  |
 | `paginacion_inconsistente` | Se recibieron más filas que el total o el límite informado.                     |
 | `coincidencias_multiples`  | Varias filas coinciden con el filtro o comparten el nombre del archivo elegido. |
