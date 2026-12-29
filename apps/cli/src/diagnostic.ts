@@ -1,11 +1,12 @@
 import { AmbiguousReportError, ReportError, ReportHttpError } from "@gastos/integrations/mp";
 import { CsvError } from "@gastos/parsers/settlement";
+import { StatementError } from "@gastos/parsers/statement";
 import { run } from "./cli.ts";
 
 // Proyección cerrada. No serializar el resultado original, argumentos ni excepciones.
+const offline = ["demo", "local", "statement"];
 const commands = [
-  "demo",
-  "local",
+  ...offline,
   "schedule-info",
   "check",
   "list",
@@ -19,12 +20,12 @@ export async function diagnose(args: string[], token?: string, transport?: typeo
   const command = commands.find((name) => name === args[0]);
   if (!command) return { ok: false, error: "solo_consultas" };
   const base = { comando: command };
-  if (command !== "demo" && command !== "local" && !token)
-    return { ...base, ok: false, error: "sin_credencial" };
+  if (!offline.includes(command) && !token) return { ...base, ok: false, error: "sin_credencial" };
   try {
     const output = await run(args, token, transport);
     if (typeof output === "string") return { ...base, ok: false, error: "argumentos" };
     const success = { ...base, ok: true };
+    if ("conciliado" in output) return { ...success, conciliado: output.conciliado };
     if ("columnasReconocidas" in output) {
       return {
         ...success,
@@ -54,6 +55,7 @@ export async function diagnose(args: string[], token?: string, transport?: typeo
     if ("status" in output) return { ...success, estado: output.status };
     return success;
   } catch (error) {
+    if (error instanceof StatementError) return { ...base, ok: false, error: error.code };
     if (error instanceof ReportHttpError) return { ...base, ok: false, http: error.status };
     if (error instanceof AmbiguousReportError)
       return { ...base, ok: false, error: error.code, motivo: error.reason };
