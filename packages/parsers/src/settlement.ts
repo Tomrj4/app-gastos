@@ -1,4 +1,7 @@
 import Papa from "papaparse";
+import { minorUnits, validCivilDate } from "./values.ts";
+
+export { minorUnits } from "./values.ts";
 
 // Hipótesis de columnas para la auditoría. No convertir estos indicios en asientos.
 const candidates = {
@@ -62,16 +65,6 @@ const types = new Set([
 ]);
 export class CsvError extends Error {}
 
-// Solo decimales sin agrupación, para ARS y USD. Un separador con tres
-// dígitos finales es ambiguo: no adivinar si representa miles o fracción.
-export function minorUnits(value: string): bigint | null {
-  const m = /^([+-]?)(\d{1,24})(?:[.,](\d{1,2}))?$/.exec(value.trim());
-  if (!m?.[2]) return null;
-  const cents = BigInt(m[2]) * 100n + BigInt((m[3] ?? "").padEnd(2, "0"));
-  return m[1] === "-" ? -cents : cents;
-}
-
-// Validar la fecha civil antes de convertir a UTC. Date.parse normaliza algunos días imposibles.
 function instant(value: string) {
   if (
     !/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/.test(
@@ -81,7 +74,7 @@ function instant(value: string) {
     return null;
   const civil = value.slice(0, 10);
   const ms = Date.parse(value);
-  if (!Number.isFinite(ms) || new Date(civil).toISOString().slice(0, 10) !== civil) return null;
+  if (!Number.isFinite(ms) || !validCivilDate(civil)) return null;
   return { civil, utc: new Date(ms).toISOString() };
 }
 

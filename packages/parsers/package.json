@@ -4,10 +4,12 @@
   "type": "module",
   "private": true,
   "exports": {
-    "./settlement": "./src/settlement.ts"
+    "./settlement": "./src/settlement.ts",
+    "./statement": "./src/statement.ts"
   },
   "dependencies": {
-    "papaparse": "^5.5.3"
+    "papaparse": "^5.5.3",
+    "pdfjs-dist": "6.5.438"
   },
   "devDependencies": {
     "@types/papaparse": "^5.3.16"
