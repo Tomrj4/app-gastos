@@ -1,53 +1,60 @@
 import { z } from "zod";
+import {
+  configuration,
+  detail,
+  filename,
+  id,
+  limit,
+  listEntry,
+  type NestedDetail,
+  offset,
+  ready,
+  type SearchEntry,
+  searchResponse,
+  selectCsv,
+  task,
+} from "./mp-contract.ts";
 
 const root = "https://api.mercadopago.com/v1/account/settlement_report";
-const id = z.union([
-  z.string().regex(/^(?!APP_USR-|TEST-)[A-Za-z0-9_-]{1,128}$/i),
-  z.number().int().nonnegative().transform(String),
-]);
-const filename = z.string().regex(/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]{0,240}\.(csv|xlsx)$/i);
-const format = z.enum(["CSV", "XLSX"]);
-const taskStatus = z.enum([
-  "pending",
-  "processing",
-  "processed",
-  "failed",
-  "deleted",
-  // Estados publicados en el OpenAPI de GitHub.
-  "in_progress",
-  "done",
-]);
-const task = z.object({
-  id,
-  status: taskStatus,
-  report_id: id.nullish(),
-  format: format.nullish(),
-  // El nombre se valida en el momento de descargar.
-  file_name: z.string().nullish(),
-});
-const listEntry = task.extend({ status: taskStatus.nullish() });
-const searchEntry = z.object({
-  id,
-  status: z.enum([...taskStatus.options, "available", "expired"]),
-  format: format.nullish(),
-  file_name: z.string().nullish(),
-});
-const offset = z.number().int().min(0).max(10000);
-const limit = z.number().int().min(1).max(500);
-const searchResponse = z.object({
-  results: z.array(searchEntry),
-  paging: z.object({
-    total: z.number().int().nonnegative(),
-    limit,
-    offset,
-  }),
-});
 const instant = z.iso.datetime({ offset: true }).refine((s) => Number.isFinite(Date.parse(s)));
 const range = z
   .tuple([instant, instant])
   .refine(([start, end]) => Date.parse(start) < Date.parse(end));
 
-export class ReportError extends Error {}
+type Failure =
+  | "consulta_no_completada"
+  | "esquema_incompatible"
+  | "identidad_diferente"
+  | "archivo_ausente"
+  | "archivo_ambiguo"
+  | "archivo_no_admitido"
+  | "no_disponible";
+
+export class ReportError extends Error {
+  readonly code: Failure;
+  readonly field?: string;
+  constructor(message: string, code: Failure = "consulta_no_completada", field?: string) {
+    super(message);
+    this.code = code;
+    if (field) this.field = field;
+  }
+}
+
+type Ambiguity =
+  | "offset_no_inicial"
+  | "pagina_incompleta"
+  | "paginacion_inconsistente"
+  | "coincidencias_multiples"
+  | "resultados_adicionales";
+
+export class AmbiguousReportError extends ReportError {
+  readonly reason: Ambiguity;
+  constructor(reason: Ambiguity) {
+    super(`No hay un reporte inequívoco para la consulta (${reason}).`, "archivo_ambiguo");
+    this.reason = reason;
+  }
+}
+
 export class ReportHttpError extends ReportError {
   readonly status: number;
   constructor(status: number, message: string) {
@@ -56,14 +63,28 @@ export class ReportHttpError extends ReportError {
   }
 }
 
-function validate<T>(
-  schema: z.ZodType<T>,
-  value: unknown,
-  message = "Respuesta incompatible con el contrato de reportes.",
-): T {
+function validate<T>(schema: z.ZodType<T>, value: unknown, message?: string): T {
   const result = schema.safeParse(value);
-  if (!result.success) throw new ReportError(message);
+  if (!result.success) {
+    if (message) throw new ReportError(message);
+    // Identificar el primer campo conocido sin exponer valores, índices ni claves externas.
+    const path = result.error.issues[0]?.path;
+    const field = ["id", "status", "report_id", "format", "file_name"].find(
+      (key) => path?.at(-1) === key,
+    );
+    throw new ReportError(
+      "Respuesta incompatible con el contrato de reportes.",
+      "esquema_incompatible",
+      field,
+    );
+  }
   return result.data;
+}
+
+function missingStatus(status: NestedDetail["report"]["status"]) {
+  if (status === undefined) return "ausente";
+  if (status === null) return "nulo";
+  if (status === "") return "vacio";
 }
 
 function period(begin: string, end: string) {
@@ -103,7 +124,7 @@ export function createReports(token: string | undefined, transport: typeof fetch
     "Falta MP_ACCESS_TOKEN o su formato es inválido.",
   );
   // Ningún argumento del usuario elige destino, método, cabeceras ni campos del POST.
-  type Query = "/list" | `/task/${string}` | `/search?${string}`;
+  type Query = "/config" | "/list" | `/task/${string}` | `/search?${string}`;
   type Operation =
     | { kind: "query"; path: Query }
     | { kind: "generate"; period: ReturnType<typeof period> }
@@ -137,7 +158,10 @@ export function createReports(token: string | undefined, transport: typeof fetch
           400: "Revisá el período y requisitos del reporte.",
           401: "Revisá la credencial.",
           403: "Revisá permisos y habilitación de la cuenta.",
-          404: "Recurso o ruta no disponible.",
+          404:
+            operation.kind === "generate"
+              ? "Generación sin confirmar. Revisá los reportes existentes y la habilitación antes de repetir."
+              : "Recurso o ruta no disponible.",
           429: "Límite alcanzado. Esperá antes de volver a consultar.",
         };
         throw new ReportHttpError(
@@ -188,8 +212,13 @@ export function createReports(token: string | undefined, transport: typeof fetch
   async function status(taskId: string) {
     const safe = validate(id, taskId, "ID de tarea inválido.");
     allowedId(safe, "ID de tarea inválido.");
-    const result = validate(task, await json({ kind: "query", path: `/task/${safe}` }));
-    if (result.id !== safe) throw new ReportError("La tarea devuelta no coincide.");
+    const result = validate(detail, await json({ kind: "query", path: `/task/${safe}` }));
+    allowedId(result.id, "ID de detalle inválido.");
+    if (result.report) {
+      allowedId(result.report.id, "ID de reporte inválido.");
+    } else if (result.id !== safe) {
+      throw new ReportError("La tarea devuelta no coincide.", "identidad_diferente");
+    }
     allowedId(result.report_id, "ID de reporte inválido.");
     return result;
   }
@@ -205,15 +234,18 @@ export function createReports(token: string | undefined, transport: typeof fetch
     return page;
   }
 
-  async function downloadFile(item: Pick<z.infer<typeof searchEntry>, "file_name" | "format">) {
+  async function downloadFile(item: Pick<SearchEntry, "file_name" | "format">) {
     if (item.format === "XLSX" || item.file_name?.toLowerCase().endsWith(".xlsx")) {
       throw new ReportError(
         "El proveedor ofrece un XLSX. La CLI analiza CSV. Buscá un CSV existente para ese período.",
+        "archivo_no_admitido",
       );
     }
-    if (!item.file_name) throw new ReportError("El reporte todavía no tiene nombre de archivo.");
-    const name = validate(filename, item.file_name, "Nombre o extensión de archivo no admitidos.");
-    if (name.includes(secret)) throw new ReportError("Nombre de archivo no admitido.");
+    if (!item.file_name)
+      throw new ReportError("El reporte todavía no tiene nombre de archivo.", "archivo_ausente");
+    const name = item.file_name;
+    if (!filename.safeParse(name).success || name.includes(secret))
+      throw new ReportError("Nombre o extensión de archivo no admitidos.", "archivo_no_admitido");
     return request({ kind: "download", name });
   }
 
@@ -221,22 +253,63 @@ export function createReports(token: string | undefined, transport: typeof fetch
     const safe = validate(id, reportId, "ID de reporte inválido.");
     allowedId(safe, "ID de reporte inválido.");
     const page = await searchPage(new URLSearchParams({ id: safe, ...dates }));
-    const matches = page.results.filter((row) => row.id === safe);
+    return downloadFile(uniqueReport(page, { id: safe }));
+  }
+
+  function uniqueReport(
+    { paging, results }: z.infer<typeof searchResponse>,
+    filter: { id: string } | { file_name: string },
+  ) {
+    // Al buscar por nombre, Mercado Pago devolvió offset 1 incluso al pedir 0.
+    const singleFileAtOffsetOne =
+      "file_name" in filter && paging.offset === 1 && paging.total === 1 && results.length === 1;
+    if (paging.offset !== 0 && !singleFileAtOffsetOne)
+      throw new AmbiguousReportError("offset_no_inicial");
+    if (paging.total < results.length || results.length > paging.limit)
+      throw new AmbiguousReportError("paginacion_inconsistente");
+    if (paging.total > results.length) throw new AmbiguousReportError("pagina_incompleta");
+
+    const matches = results.filter((row) =>
+      "id" in filter ? row.id === filter.id : row.file_name === filter.file_name,
+    );
+    if (matches.length > 1) throw new AmbiguousReportError("coincidencias_multiples");
     const result = matches[0];
-    if (matches.length !== 1 || !result || page.paging.total > page.results.length) {
-      throw new ReportError("No hay un reporte inequívoco para el ID consultado.");
-    }
+    if (!result) throw new ReportError("No se encontró el reporte exacto.", "archivo_ausente");
+    if ("file_name" in filter && results.length !== 1)
+      throw new AmbiguousReportError("resultados_adicionales");
     if (
-      result.status !== "processed" &&
-      result.status !== "available" &&
-      result.status !== "done"
-    ) {
-      throw new ReportError(`Reporte sin archivo disponible: ${result.status}`);
-    }
-    return downloadFile(result);
+      result.file_name &&
+      results.some((row) => row !== result && row.file_name === result.file_name)
+    )
+      throw new AmbiguousReportError("coincidencias_multiples");
+    if (!ready(result.status))
+      throw new ReportError(`Reporte sin archivo disponible: ${result.status}`, "no_disponible");
+    return result;
+  }
+
+  async function resolveNested(current: NestedDetail) {
+    if (current.status !== "available" || (current.report.status && !ready(current.report.status)))
+      throw new ReportError("Disponibilidad del reporte sin confirmar.", "no_disponible");
+    const { name, selection } = selectCsv(current.files);
+    if (selection === "ambiguo")
+      throw new ReportError("Hay varios CSV. No se puede elegir uno.", "archivo_ambiguo");
+    if (selection === "ausente" || selection === "sin_nombre")
+      throw new ReportError("El detalle no identifica un CSV.", "archivo_ausente");
+    if (!name || name.includes(secret))
+      throw new ReportError("Nombre o tipo de archivo sin confirmar.", "archivo_no_admitido");
+    // El nombre vincula el adjunto con la búsqueda. Ningún ID del detalle se usa como filtro.
+    const page = await searchPage(new URLSearchParams({ file_name: name }));
+    const report = uniqueReport(page, { file_name: name });
+    if (report.format !== "CSV")
+      throw new ReportError("La búsqueda no confirmó el formato CSV.", "archivo_no_admitido");
+    return report;
   }
 
   return {
+    async scheduleInfo() {
+      const config = validate(configuration, await json({ kind: "query", path: "/config" }));
+      return { programado: config.scheduled, frecuencia: config.frequency?.type ?? null };
+    },
     async downloadEntry(reportId: string, dates?: [string, string]) {
       return downloadByReportId(reportId, dates && period(...dates));
     },
@@ -274,19 +347,66 @@ export function createReports(token: string | undefined, transport: typeof fetch
       const item = validate(task, await json({ kind: "generate", period: period(begin, end) }));
       return { ...taskSummary(item), status: item.status };
     },
+    async resolve(taskId: string) {
+      const current = await status(taskId);
+      if (!current.report)
+        throw new ReportError("La tarea plana se consulta con status y analyze.");
+      const report = await resolveNested(current);
+      return { idReporte: report.id, status: report.status, format: report.format };
+    },
     async status(taskId: string) {
       const item = await status(taskId);
+      if (item.report) {
+        const { selection, hayXlsx } = selectCsv(item.files);
+        const internal = item.report.status;
+        return {
+          contrato: "anidado" as const,
+          coincideId: item.id === taskId,
+          status: item.status,
+          estadoInterno: internal || null,
+          sinEstadoInterno: missingStatus(internal),
+          csv: selection,
+          hayXlsx,
+        };
+      }
       return { ...taskSummary(item), status: item.status };
     },
-    async download(taskId: string) {
+    async download(taskId: string, selectedReportId?: string) {
+      if (selectedReportId !== undefined) {
+        validate(id, selectedReportId, "ID de reporte inválido.");
+        allowedId(selectedReportId, "ID de reporte inválido.");
+      }
       const current = await status(taskId);
+      if (current.report) {
+        if (current.id !== taskId && selectedReportId === undefined)
+          throw new ReportError(
+            "El ID del detalle difiere de la tarea. Usá resolve y seleccioná el reporte con analyze ID_TAREA ID_REPORTE.",
+            "identidad_diferente",
+          );
+        // Repetir la verificación en cada descarga, incluso después de una selección explícita.
+        const report = await resolveNested(current);
+        if (selectedReportId !== undefined && report.id !== selectedReportId)
+          throw new ReportError(
+            "El reporte verificado no coincide con la selección.",
+            "identidad_diferente",
+          );
+        return downloadFile(report);
+      }
+      if (selectedReportId !== undefined)
+        throw new ReportError(
+          "La selección explícita requiere un detalle anidado.",
+          "identidad_diferente",
+        );
       if (current.status !== "processed" && current.status !== "done") {
-        throw new ReportError(`Tarea sin reporte disponible: ${current.status}`);
+        throw new ReportError(`Tarea sin reporte disponible: ${current.status}`, "no_disponible");
       }
       // Las URL de respuesta se descartan. El nombre proviene de los metadatos del reporte.
       if (current.file_name || current.format === "XLSX") return downloadFile(current);
       if (current.report_id) return downloadByReportId(current.report_id);
-      throw new ReportError("La tarea procesada todavía no identifica un archivo ni un reporte.");
+      throw new ReportError(
+        "La tarea procesada todavía no identifica un archivo ni un reporte.",
+        "archivo_ausente",
+      );
     },
   };
 }

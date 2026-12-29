@@ -1,4 +1,8 @@
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { expect, it, vi } from "vitest";
+import { settlementCsv } from "../../../packages/parsers/src/settlement.fixture.ts";
 import { run } from "./cli.ts";
 import { diagnose } from "./diagnostic.ts";
 
@@ -144,4 +148,41 @@ it("no devuelve el secreto como ID ni siquiera en salida privada", async () => {
   await expect(run(["request", ...dates], token, transport)).rejects.toThrow(
     "ID de tarea inválido",
   );
+});
+
+it("analiza el CSV personal sin red, rutas en el diagnóstico ni recuentos compartidos", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "gastos-"));
+  const path = join(dir, "archivo privado.csv");
+  const transport = vi.fn<typeof fetch>();
+  try {
+    await writeFile(path, settlementCsv);
+    expect(await run(["local", path], undefined, transport)).toMatchObject({
+      filas: 3,
+      signos: { positivo: 2, negativo: 1 },
+    });
+    expect(await diagnose(["local", path], undefined, transport)).toEqual({
+      comando: "local",
+      ok: true,
+      csv: {
+        columnas: settlementCsv.split("\r\n")[0]?.split(";"),
+        columnasAdicionales: false,
+        camposAusentes: ["moneda", "contraparte"],
+        hayTiposDesconocidos: false,
+        revisarFormatoImporte: false,
+        revisarFormatoFecha: false,
+      },
+    });
+    await writeFile(path, new Uint8Array(8 * 1024 * 1024 + 1));
+    await expect(run(["local", path], undefined, transport)).rejects.toThrow(/8 MiB/);
+    for (const input of ["https://example.invalid/data.csv", "//example.invalid/dato.csv", path]) {
+      expect(await diagnose(["local", input], undefined, transport)).toEqual({
+        comando: "local",
+        ok: false,
+        error: "csv_incompatible",
+      });
+    }
+    expect(transport).not.toHaveBeenCalled();
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });

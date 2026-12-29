@@ -1,14 +1,26 @@
-import { ReportHttpError } from "@gastos/integrations/mp";
+import { AmbiguousReportError, ReportError, ReportHttpError } from "@gastos/integrations/mp";
 import { CsvError } from "@gastos/parsers/settlement";
 import { run } from "./cli.ts";
 
 // Proyección cerrada. No serializar el resultado original, argumentos ni excepciones.
-const commands = ["demo", "check", "list", "search", "status", "analyze", "entry"];
+const commands = [
+  "demo",
+  "local",
+  "schedule-info",
+  "check",
+  "list",
+  "search",
+  "status",
+  "resolve",
+  "analyze",
+  "entry",
+];
 export async function diagnose(args: string[], token?: string, transport?: typeof fetch) {
   const command = commands.find((name) => name === args[0]);
   if (!command) return { ok: false, error: "solo_consultas" };
   const base = { comando: command };
-  if (command !== "demo" && !token) return { ...base, ok: false, error: "sin_credencial" };
+  if (command !== "demo" && command !== "local" && !token)
+    return { ...base, ok: false, error: "sin_credencial" };
   try {
     const output = await run(args, token, transport);
     if (typeof output === "string") return { ...base, ok: false, error: "argumentos" };
@@ -21,14 +33,32 @@ export async function diagnose(args: string[], token?: string, transport?: typeo
           columnasAdicionales: output.otrasColumnas > 0,
           camposAusentes: output.camposAusentes,
           hayTiposDesconocidos: Boolean(output.tipos.OTRO),
+          ...(output.filasConFechaNoInterpretable !== undefined && {
+            revisarFormatoFecha: output.filasConFechaNoInterpretable > 0,
+          }),
           revisarFormatoImporte: output.filasConImporteNoInterpretable > 0,
         },
       };
     }
+    if ("contrato" in output)
+      return {
+        ...success,
+        contrato: output.contrato,
+        estado: output.status,
+        estadoInterno: output.estadoInterno,
+        sinEstadoInterno: output.sinEstadoInterno,
+        coincideId: output.coincideId,
+        csv: output.csv,
+        hayXlsx: output.hayXlsx,
+      };
     if ("status" in output) return { ...success, estado: output.status };
     return success;
   } catch (error) {
     if (error instanceof ReportHttpError) return { ...base, ok: false, http: error.status };
+    if (error instanceof AmbiguousReportError)
+      return { ...base, ok: false, error: error.code, motivo: error.reason };
+    if (error instanceof ReportError)
+      return { ...base, ok: false, error: error.code, ...(error.field && { campo: error.field }) };
     return {
       ...base,
       ok: false,

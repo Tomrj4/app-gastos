@@ -13,6 +13,16 @@ try {
     $result = & $cli -Token $fake -CommandArgs @('diagnose','status','../') | ConvertFrom-Json
     if ($LASTEXITCODE -ne 1 -or $result.error -ne 'consulta_no_completada') { throw 'Falló el ingreso oculto' }
 } finally { $fake.Dispose() }
+$csv = Join-Path ([IO.Path]::GetTempPath()) "prueba $([guid]::NewGuid()).csv"
+try {
+    [IO.File]::WriteAllText($csv, "TYPE;AMOUNT`nSETTLEMENT;-2.03")
+    $output = & $cli -CommandArgs @('diagnose','local',$csv)
+    $result = $output | ConvertFrom-Json
+    if ($LASTEXITCODE -ne 0 -or !$result.ok -or $result.csv.columnas.Count -ne 2 -or
+        $output.Contains($csv) -or $output.Contains('2.03') -or $output.Contains('SETTLEMENT')) {
+        throw 'Falló el diagnóstico local sin credenciales'
+    }
+} finally { [IO.File]::Delete($csv) }
 Write-Output 'PowerShell OK'
-# El último caso espera código 1. Devolver éxito solo después de validar todos los casos.
+# Los casos negativos esperan código 1. Devolver éxito solo después de validar todos los casos.
 exit 0
