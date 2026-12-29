@@ -26,8 +26,8 @@ const panel = {
   ],
 };
 const processed = { ...entry, status: "processed" };
-function search(results: unknown[]) {
-  return Response.json({ results, paging: { total: results.length, offset: 0, limit: 30 } });
+function search(results: readonly unknown[], offset = 0, total = results.length) {
+  return Response.json({ results, paging: { total, offset, limit: 30 } });
 }
 
 it("inspecciona el detalle sin equiparar IDs aun si report.id coincide con la tarea", async () => {
@@ -86,9 +86,9 @@ it("resuelve y descarga el CSV por nombre con selección explícita sin consulta
   const transport = vi
     .fn<typeof fetch>()
     .mockResolvedValueOnce(Response.json(panel))
-    .mockResolvedValueOnce(search([processed]))
+    .mockResolvedValueOnce(search([processed], 1))
     .mockResolvedValueOnce(Response.json(panel))
-    .mockResolvedValueOnce(search([processed]))
+    .mockResolvedValueOnce(search([processed], 1))
     .mockResolvedValueOnce(
       new Response("TYPE;AMOUNT\nSETTLEMENT;-2.51", { headers: { "content-type": "text/csv" } }),
     );
@@ -183,18 +183,21 @@ it.each([
 });
 
 it("exige un único resultado disponible con el nombre y formato exactos", async () => {
-  for (const entries of [
-    [{ ...entry, file_name: "informe.csv" }],
-    [entry, { ...entry, id: "otra-entrada" }],
-    [{ ...entry, status: "expired" }],
-    [entry, { ...entry, id: "otra-entrada", file_name: "distinto.csv" }],
-    [{ ...entry, format: null }],
-    [{ ...entry, format: "XLSX" }],
+  for (const page of [
+    search([entry], 2),
+    search([entry], 1, 2),
+    search([entry, entry], 1, 1),
+    search([{ ...entry, file_name: "informe.csv" }], 1),
+    search([entry, { ...entry, id: "otra-entrada" }]),
+    search([{ ...entry, status: "expired" }], 1),
+    search([entry, { ...entry, id: "otra-entrada", file_name: "distinto.csv" }]),
+    search([{ ...entry, format: null }]),
+    search([{ ...entry, format: "XLSX" }], 1),
   ]) {
     const transport = vi
       .fn<typeof fetch>()
       .mockResolvedValueOnce(Response.json(detail))
-      .mockResolvedValueOnce(search(entries));
+      .mockResolvedValueOnce(page);
     await expect(run(["analyze", detail.id], token, transport)).rejects.toThrow();
     expect(transport).toHaveBeenCalledTimes(2);
   }
@@ -208,12 +211,7 @@ it("diagnostica la ambigüedad de entry sin exponer la página ni descargar", as
     [[entry, entry], 0, 2, "coincidencias_multiples"],
     [[entry, { ...entry, id: "otro" }], 0, 2, "coincidencias_multiples"],
   ] as const) {
-    const transport = vi.fn<typeof fetch>().mockResolvedValue(
-      Response.json({
-        results,
-        paging: { total, offset, limit: 30 },
-      }),
-    );
+    const transport = vi.fn<typeof fetch>().mockResolvedValue(search(results, offset, total));
     expect(await diagnose(["entry", entry.id], token, transport)).toEqual({
       comando: "entry",
       ok: false,

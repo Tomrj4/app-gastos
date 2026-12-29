@@ -260,7 +260,11 @@ export function createReports(token: string | undefined, transport: typeof fetch
     { paging, results }: z.infer<typeof searchResponse>,
     filter: { id: string } | { file_name: string },
   ) {
-    if (paging.offset !== 0) throw new AmbiguousReportError("offset_no_inicial");
+    // Al buscar por nombre, Mercado Pago devolvió offset 1 incluso al pedir 0.
+    const singleFileAtOffsetOne =
+      "file_name" in filter && paging.offset === 1 && paging.total === 1 && results.length === 1;
+    if (paging.offset !== 0 && !singleFileAtOffsetOne)
+      throw new AmbiguousReportError("offset_no_inicial");
     if (paging.total < results.length || results.length > paging.limit)
       throw new AmbiguousReportError("paginacion_inconsistente");
     if (paging.total > results.length) throw new AmbiguousReportError("pagina_incompleta");

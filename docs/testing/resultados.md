@@ -8,7 +8,9 @@
 
 **Pruebas de la CLI.** Pasaron 95 pruebas de Vitest, TypeScript y Biome. También se ejecutó el asistente de PowerShell con una credencial ficticia y respuestas simuladas para `diagnose status`, `resolve`, `analyze` y `diagnose entry`. El transporte sintético reproduce la selección explícita y verifica la secuencia de GET por tarea, nombre exacto y archivo. Se comprobó que el cliente rechaza páginas incompletas, nombres o formatos incompatibles, resultados adicionales y cambios del ID elegido. No se usaron credenciales de Mercado Pago ni archivos del titular.
 
-**Próximo contraste.** Ejecutar `diagnose status`, `resolve` y `analyze` con el mismo reporte según la [guía de Windows](mercado-pago-windows.md). La coincidencia de archivos acredita esa descarga concreta. Quedan abiertas la validación del cliente actualizado en producción, la relación entre IDs, la generación puntual o programada y la [cobertura por clase](matriz-mp.md).
+**Seguimiento del 29 de diciembre.** El titular obtuvo `archivo_ambiguo` (`offset_no_inicial`) en `resolve`. Tanto sin paginación explícita como con `offset=0&limit=30`, la búsqueda por nombre devolvió `offset=1`, `limit=30`, `total=1` y una fila. Se reprodujo el fallo y se comprobó la corrección con respuestas simuladas. La búsqueda por ID sigue exigiendo `offset=0`.
+
+**Próximo contraste.** Volver a ejecutar `diagnose status`, `resolve` y `analyze` con el mismo reporte según la [guía de Windows](mercado-pago-windows.md). La coincidencia de archivos acredita esa descarga concreta. Quedan abiertas la validación del cliente actualizado en producción, la relación entre IDs, la generación puntual o programada y la [cobertura por clase](matriz-mp.md).
 
 ## Primera adaptación del detalle anidado · 28 de diciembre de 2026
 
