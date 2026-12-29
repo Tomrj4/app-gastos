@@ -1,8 +1,8 @@
 import { expect, it } from "vitest";
-import { pages, syntheticPdf } from "./statement.fixture.ts";
+import { pages, pdfPages, syntheticPdf } from "./statement.fixture.ts";
 import { parseStatement, parseStatementPdf } from "./statement.ts";
 
-it("concilia el mes y conserva por separado el fondeo y la transferencia con la misma referencia", async () => {
+it("lee encabezados en tres líneas, concilia totales reordenados y asigna cada descripción a su fila", async () => {
   const result = await parseStatementPdf(syntheticPdf());
   expect(result).toMatchObject({
     entity: "Mercado Pago",
@@ -13,13 +13,12 @@ it("concilia el mes y conserva por separado el fondeo y la transferencia con la 
     outflows: -520007n,
     closing: 84926n,
   });
-  expect(result.movements).toHaveLength(4);
-  expect(result.movements.slice(0, 2)).toEqual([
+  expect(result.movements).toEqual([
     {
       page: 1,
       row: 1,
       date: "2040-02-03",
-      description: "Ingreso de dinero",
+      description: "Fondeo\nIngreso de dinero\nCuenta de prueba",
       reference: "0009007199254740993007",
       amount: 500000n,
       balance: 604510n,
@@ -33,14 +32,34 @@ it("concilia el mes y conserva por separado el fondeo y la transferencia con la 
       amount: -500000n,
       balance: 104510n,
     },
+    {
+      page: 2,
+      row: 1,
+      date: "2040-02-14",
+      description: "Rendimientos",
+      reference: "011",
+      amount: 423n,
+      balance: 104933n,
+    },
+    {
+      page: 2,
+      row: 2,
+      date: "2040-02-29",
+      description: "Pago con QR",
+      reference: "012",
+      amount: -20007n,
+      balance: 84926n,
+    },
   ]);
-  expect(result.movements.at(-1)).toMatchObject({
-    page: 2,
-    row: 2,
-    date: "2040-02-29",
-    description: "Pago con QR",
-    amount: -20007n,
-    balance: 84926n,
+});
+
+it.each([
+  ["fuera de la columna", "\t\tDestinatario Ficticio"],
+  ["sin centrar", "\n\tDestinatario Ficticio"],
+])("rechaza una descripción %s aunque los importes concilien", async (_, misplaced) => {
+  const changed = pdfPages.map((page) => page.replace("\tDestinatario Ficticio", misplaced));
+  await expect(parseStatementPdf(syntheticPdf(changed))).rejects.toMatchObject({
+    code: "fila_invalida",
   });
 });
 

@@ -49,7 +49,9 @@ Remove-Variable pdf
 
 La primera salida es privada. Comprobá mes, moneda y cantidad de movimientos con el original. `conciliado=true` requiere que cada saldo posterior, las entradas, las salidas y el saldo final coincidan al centavo. La segunda salida es el diagnóstico compartible. El fallo termina con código 1. Revisá la página y la fila en privado si se indican. No edites las cifras para forzar la conciliación ni compartas el archivo.
 
-El lector admite hasta 8 MiB y 100 páginas con texto horizontal sin rotación, con encabezado de tabla en cada página, fecha `DD-MM-AAAA` al comienzo de cada movimiento, referencia y dos importes en un mismo renglón. Puede haber continuaciones de descripción dentro de la página. Reconoce el período numérico o escrito en español y montos con coma y dos decimales. La extracción tiene 30 segundos y límites de texto. PDF escaneados, protegidos con contraseña, páginas sin movimientos y diseños distintos pueden quedar sin interpretar. La prueba local no guarda ni cruza registros.
+El lector admite hasta 8 MiB y 100 páginas con texto horizontal sin rotación, con encabezado de tabla en cada página. Admite el encabezado en una línea y el de tres con `ID de la` arriba y `operación` abajo. En este último, la fecha `DD-MM-AAAA`, la referencia y los dos importes quedan en el centro vertical de la fila. El lector comprueba que las líneas de descripción estén entre las columnas de fecha y referencia. Si no puede asignarlas con seguridad, devuelve `fila_invalida`.
+
+Reconoce el período numérico o escrito en español y montos con coma y dos decimales. La extracción tiene 30 segundos y límites de texto. PDF escaneados, protegidos con contraseña, páginas sin movimientos y diseños distintos pueden quedar sin interpretar. La prueba local no guarda ni cruza registros.
 
 **Fin de la prueba del PDF.** El resto de la guía es opcional.
 

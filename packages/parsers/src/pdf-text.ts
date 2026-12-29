@@ -3,25 +3,37 @@ import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 
 // PDF.js puede entregar fragmentos por columna. Ordenar primero por línea visual y luego por x.
 type Fragment = { text: string; x: number; y: number; width: number };
-function pageText(parts: Fragment[]) {
+export type PdfLine = {
+  text: string;
+  y: number;
+  spans: { start: number; x: number; right: number }[];
+};
+
+function pageLines(parts: Fragment[]): PdfLine[] {
   const rows: Fragment[][] = [];
   for (const part of parts.sort((a, b) => b.y - a.y)) {
     const last = rows.at(-1);
     if (last?.[0] && last[0].y - part.y <= 2) last.push(part);
     else rows.push([part]);
   }
-  return rows
-    .map((row) => {
-      let line = "",
-        right = 0;
-      for (const part of row.sort((a, b) => a.x - b.x)) {
-        if (line && part.x - right > 1.5) line += " ";
-        line += part.text;
-        right = part.x + part.width;
-      }
-      return line;
-    })
-    .join("\n");
+  return rows.map((row) => {
+    row.sort((a, b) => a.x - b.x);
+    const first = row[0];
+    if (!first) throw new Error();
+    const spans: PdfLine["spans"] = [];
+    let text = "",
+      right = 0;
+    for (const part of row) {
+      const value = part.text.trim();
+      if (text && (part.x - right > 1.5 || part.text.startsWith(" ")) && !text.endsWith(" "))
+        text += " ";
+      right = part.x + part.width;
+      spans.push({ start: text.length, x: part.x, right });
+      text += value;
+      if (part.text.endsWith(" ")) text += " ";
+    }
+    return { text: text.trimEnd(), y: first.y, spans };
+  });
 }
 
 async function extract(data: Uint8Array) {
@@ -36,7 +48,7 @@ async function extract(data: Uint8Array) {
   try {
     const pdf = await task.promise;
     if (pdf.numPages > 100) throw new Error();
-    const pages: string[] = [];
+    const pages: PdfLine[][] = [];
     let chars = 0;
     for (let i = 1; i <= pdf.numPages; i++) {
       const page = await pdf.getPage(i);
@@ -49,11 +61,12 @@ async function extract(data: Uint8Array) {
         if (chars > 2_000_000 || parts.length >= 20000) throw new Error();
         const x: number = item.transform[4],
           y: number = item.transform[5];
-        if (!Number.isFinite(x) || !Number.isFinite(y)) throw new Error();
-        parts.push({ text: item.str, x, y, width: item.width });
+        if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(x + item.width))
+          throw new Error();
+        parts.push({ text: item.str.replace(/[\t\u00a0]/g, " "), x, y, width: item.width });
       }
       if (!parts.length) throw new Error();
-      pages.push(pageText(parts));
+      pages.push(pageLines(parts));
       page.cleanup();
     }
     return pages;

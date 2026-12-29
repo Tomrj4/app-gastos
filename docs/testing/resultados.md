@@ -1,5 +1,11 @@
 # Informe de etapa 1
 
+## Distribución del resumen mensual · 29 de diciembre de 2026
+
+En la prueba privada de `709989e`, PDF.js extrajo el texto del resumen oficial y el lector devolvió `formato_incompatible`. Se reprodujo el rechazo con un PDF inventado y se corrigió la lectura del encabezado de tres líneas, los totales por etiqueta y las descripciones centradas.
+
+Pasaron las 111 pruebas de Vitest. Además de conciliar al centavo, se verificó el texto exacto de cada descripción, incluso en dos filas consecutivas con la misma fecha y referencia. Desplazar una línea fuera de su columna o del centro de la fila produce `fila_invalida` aun con saldos correctos. Queda pendiente repetir la [prueba privada](mercado-pago-windows.md) con el PDF oficial.
+
 ## Auditoría y resumen mensual · 29 de diciembre de 2026
 
 Se trabajó sobre `1cd3c51` del [PR #3](https://github.com/Tomrj4/app-gastos/pull/3), cuya validación final con credenciales reales sigue pendiente. El titular pudo conciliar el documento oficial por su cuenta. El nuevo lector se probó exclusivamente con datos inventados.

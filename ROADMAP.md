@@ -12,7 +12,7 @@
 - [x] Verificar por API el detalle con JSON y CSV, la búsqueda por nombre exacto y la descarga. El titular confirmó que el SHA-256 coincide con el archivo del panel.
 - [x] Consultar la programación en modo lectura y distinguir la frecuencia configurada de la activación.
 - [x] Leer resúmenes PDF de Mercado Pago en memoria y conciliar por fila y período con documentos sintéticos.
-- [ ] Contrastar el parser local con el PDF oficial. Comparar movimientos de dinero en cuenta entre API, actividad y resumen sobre el período común.
+- [ ] Volver a probar el PDF oficial tras adaptar el lector al encabezado de tres líneas y las descripciones centradas. Comparar movimientos de dinero en cuenta entre API, actividad y resumen sobre el período común.
 - [ ] Priorizar las fuentes de BBVA para sus compras financiadas. Investigar dónde observar la compra original de Mercado Crédito además del débito posterior.
 - [ ] Probar `resolve` y `analyze` con selección explícita en Windows. Confirmar la representación de `report.status` y el motivo de `archivo_ambiguo` en `entry` si vuelve a ocurrir.
 - [ ] Aclarar el vínculo entre identificadores y observar el listado durante la preparación si se presenta otra oportunidad. Confirmar el 404 del POST, permisos, cuotas, costos y viabilidad de reportes programados para particulares.
