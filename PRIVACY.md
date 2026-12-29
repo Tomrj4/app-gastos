@@ -6,7 +6,7 @@ App Gastos busca ayudar a organizar movimientos personales a partir de fuentes a
 
 La demo usa datos sintéticos. No hay servicio web desplegado, registro de usuarios ni base de datos financiera. Si el titular ejecuta la CLI con una credencial, el programa envía a Mercado Pago el token de autorización y los parámetros necesarios para la consulta o generación solicitada. El proveedor puede conservar el reporte según sus propias condiciones.
 
-La CLI procesa el CSV en memoria, sin guardar filas en disco ni enviarlas a servicios de análisis. La salida local puede incluir IDs técnicos y recuentos. La terminal, sus transcripciones y los archivos de entorno que cree el usuario pueden persistir. El asistente de PowerShell entrega el token al proceso hijo mediante su entorno. Al terminar, cerrá la sesión y eliminá cualquier copia local que hayas creado.
+La CLI procesa CSV y PDF en memoria, sin guardar filas en disco ni enviarlas a servicios de análisis. En el resumen mensual solo muestra entidad, moneda, período, cantidad de movimientos y resultado. El diagnóstico omite esos datos privados y conserva el estado o código de error. La salida local puede incluir IDs técnicos y recuentos. El sistema puede mostrar a otros procesos la ruta local pasada por argumento. La terminal, sus transcripciones y los archivos de entorno que cree el usuario pueden persistir. El asistente de PowerShell entrega el token al proceso hijo mediante su entorno. Al terminar, cerrá la sesión y eliminá cualquier copia local que hayas creado.
 
 ## Diseño previsto
 

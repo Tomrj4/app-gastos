@@ -1,3 +1,4 @@
+import Papa from "papaparse";
 import { expect, it } from "vitest";
 import { settlementCsv } from "./settlement.fixture.ts";
 import { inspectCsv, minorUnits, normalizeSettlement } from "./settlement.ts";
@@ -53,14 +54,8 @@ it("cuenta signos del CSV personal sin clasificar ni descartar referencias repet
 });
 
 it("preserva datos de origen, centésimas exactas, fecha civil e instante sin inventar una categoría", () => {
-  const [headers, first, second] = settlementCsv.split("\r\n");
-  function parse(line: string) {
-    const cells = line.split(";");
-    return normalizeSettlement(
-      Object.fromEntries((headers ?? "").split(";").map((h, i) => [h, cells[i] ?? ""])),
-    );
-  }
-  expect(parse(first ?? "")).toMatchObject({
+  const { data } = Papa.parse<Record<string, string>>(settlementCsv, { header: true });
+  expect(normalizeSettlement(data[0] ?? {})).toMatchObject({
     raw: { SOURCE_ID: "0007", TRANSACTION_AMOUNT: "-3.08", MONEY_RELEASE_DATE: "" },
     amount: -308n,
     sign: "negativo",
@@ -69,7 +64,7 @@ it("preserva datos de origen, centésimas exactas, fecha civil e instante sin in
     release: null,
     transaction: { civil: "2040-02-29", utc: "2040-03-01T02:59:59.345Z" },
   });
-  expect(parse(second ?? "")).toMatchObject({
+  expect(normalizeSettlement(data[1] ?? {})).toMatchObject({
     raw: { SOURCE_ID: "9007199254740993008" },
     amount: 1741n,
     fee: -11n,

@@ -132,11 +132,9 @@ export function createReports(token: string | undefined, transport: typeof fetch
 
   async function request(operation: Operation) {
     const csv = operation.kind === "download";
-    const path = csv
-      ? `/${validate(filename, operation.name)}`
-      : operation.kind === "query"
-        ? operation.path
-        : "";
+    if (csv && (!filename.safeParse(operation.name).success || operation.name.includes(secret)))
+      throw new ReportError("Nombre o extensión de archivo no admitidos.", "archivo_no_admitido");
+    const path = csv ? `/${operation.name}` : operation.kind === "query" ? operation.path : "";
     const body = operation.kind === "generate" ? operation.period : undefined;
     try {
       const response = await transport(root + path, {
@@ -198,6 +196,12 @@ export function createReports(token: string | undefined, transport: typeof fetch
     if (value === secret) throw new ReportError(message);
   }
 
+  function inputId(value: string, message: string) {
+    const safe = validate(id, value, message);
+    allowedId(safe, message);
+    return safe;
+  }
+
   function taskSummary(item: z.infer<typeof listEntry>) {
     allowedId(item.id, "ID de tarea inválido.");
     allowedId(item.report_id, "ID de reporte inválido.");
@@ -210,8 +214,7 @@ export function createReports(token: string | undefined, transport: typeof fetch
   }
 
   async function status(taskId: string) {
-    const safe = validate(id, taskId, "ID de tarea inválido.");
-    allowedId(safe, "ID de tarea inválido.");
+    const safe = inputId(taskId, "ID de tarea inválido.");
     const result = validate(detail, await json({ kind: "query", path: `/task/${safe}` }));
     allowedId(result.id, "ID de detalle inválido.");
     if (result.report) {
@@ -243,15 +246,11 @@ export function createReports(token: string | undefined, transport: typeof fetch
     }
     if (!item.file_name)
       throw new ReportError("El reporte todavía no tiene nombre de archivo.", "archivo_ausente");
-    const name = item.file_name;
-    if (!filename.safeParse(name).success || name.includes(secret))
-      throw new ReportError("Nombre o extensión de archivo no admitidos.", "archivo_no_admitido");
-    return request({ kind: "download", name });
+    return request({ kind: "download", name: item.file_name });
   }
 
   async function downloadByReportId(reportId: string, dates?: ReturnType<typeof period>) {
-    const safe = validate(id, reportId, "ID de reporte inválido.");
-    allowedId(safe, "ID de reporte inválido.");
+    const safe = inputId(reportId, "ID de reporte inválido.");
     const page = await searchPage(new URLSearchParams({ id: safe, ...dates }));
     return downloadFile(uniqueReport(page, { id: safe }));
   }
@@ -372,10 +371,7 @@ export function createReports(token: string | undefined, transport: typeof fetch
       return { ...taskSummary(item), status: item.status };
     },
     async download(taskId: string, selectedReportId?: string) {
-      if (selectedReportId !== undefined) {
-        validate(id, selectedReportId, "ID de reporte inválido.");
-        allowedId(selectedReportId, "ID de reporte inválido.");
-      }
+      if (selectedReportId !== undefined) inputId(selectedReportId, "ID de reporte inválido.");
       const current = await status(taskId);
       if (current.report) {
         if (current.id !== taskId && selectedReportId === undefined)

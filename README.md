@@ -7,7 +7,7 @@
 
 Proyecto personal de una plataforma web para gestionar las finanzas personales en Argentina. Busca automatizar el registro, el procesamiento y el análisis de movimientos mediante integraciones autorizadas con bancos y billeteras digitales.
 
-**Hoy se puede probar el análisis de un reporte desde la terminal, sin cuenta ni credenciales.** La prioridad es comprobar qué movimientos de una cuenta personal argentina aparecen realmente en los reportes de Mercado Pago.
+**La CLI descarga reportes CSV existentes de Mercado Pago y concilia resúmenes mensuales en PDF.** El titular [validó ambos recorridos en Windows](docs/testing/resultados.md) con la API oficial y un resumen real. Los archivos locales se procesan sin conexión.
 
 ## El problema
 
@@ -15,24 +15,24 @@ El proyecto nació de una dificultad cotidiana. Registrar cada gasto a mano exig
 
 ## La solución propuesta
 
-Un servicio en el servidor sincronizará las fuentes autorizadas incluso con el teléfono apagado. Unificará formatos, detectará duplicados, conciliará transferencias propias y clasificará ingresos y gastos. La aplicación web adaptable a celulares permitirá consultar movimientos, tarjetas y cuotas, distinguiendo el gasto de la fecha de pago.
+La estrategia combina captura automática por APIs oficiales y correo autorizado con importación manual de resúmenes. Un servicio futuro sincronizará las fuentes autorizadas incluso con el teléfono apagado. Unificará formatos, detectará duplicados, conciliará transferencias propias y clasificará ingresos y gastos. La aplicación web adaptable a celulares permitirá consultar movimientos, tarjetas y cuotas, distinguiendo el gasto de la fecha de pago.
 
 ## Estado del desarrollo
 
-| Etapa         | Alcance                                                                                                                                                     |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Implementado  | Monorepositorio, cliente de terminal (CLI) de reportes, análisis de CSV en memoria, diagnóstico anonimizado, pruebas automáticas y controles de publicación |
-| En validación | Descarga por API verificada por el titular con el mismo CSV del panel. Faltan la generación por API y el contraste de cobertura personal                    |
-| Planificado   | Microsoft Graph, sincronización programada, persistencia, conciliación, categorización, panel web y aplicación web progresiva (PWA)                         |
+| Etapa         | Alcance                                                                                                                                               |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Implementado  | Monorepositorio, cliente de terminal (CLI) de reportes, análisis de CSV y PDF en memoria, diagnóstico anonimizado, pruebas y controles de publicación |
+| En validación | Cobertura por tipo de movimiento y disponibilidad de la generación automática de reportes para cuentas personales                                     |
+| Planificado   | Microsoft Graph, sincronización programada, persistencia, conciliación, categorización, panel web y aplicación web progresiva (PWA)                   |
 
 ## Integraciones
 
-| Fuente                                                    | Mecanismo y evidencia actual                                                                                        |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| [Mercado Pago](docs/integrations/mercado-pago.md)         | Cliente para la API oficial de reportes. El POST devolvió 404. Falta cotejar el CSV del panel con la actividad real |
-| [BBVA](docs/integrations/bancos.md)                       | Avisos por correo. Falta confirmar el acceso autorizado al detalle de consumos                                      |
-| [Ualá](docs/integrations/bancos.md)                       | Transferencias y resúmenes por correo. Sigue abierta la cobertura de QR y prepaga                                   |
-| [Microsoft Outlook y Hotmail](docs/integrations/graph.md) | Contrato de correo definido. Lectura incremental con consentimiento delegado pendiente                              |
+| Fuente                                                    | Mecanismo y evidencia actual                                                                                     |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| [Mercado Pago](docs/integrations/mercado-pago.md)         | Cliente para la API oficial de reportes. El reporte cubre dinero en cuenta y deja brechas en compras financiadas |
+| [BBVA](docs/integrations/bancos.md)                       | Avisos por correo. Falta confirmar el acceso autorizado al detalle de consumos                                   |
+| [Ualá](docs/integrations/bancos.md)                       | Transferencias y resúmenes por correo. Sigue abierta la cobertura de QR y prepaga                                |
+| [Microsoft Outlook y Hotmail](docs/integrations/graph.md) | Contrato de correo definido. Lectura incremental con consentimiento delegado pendiente                           |
 
 App Gastos es independiente. No tiene afiliación, certificación, patrocinio ni respaldo oficial de estas entidades.
 
@@ -43,7 +43,8 @@ Las cajas verdes de borde continuo muestran el código disponible. Las de borde 
 ```mermaid
 flowchart TD
   MP["API de Mercado Pago · descarga verificada"] --> CLI["Cliente de reportes"]
-  CLI --> CSV["Análisis CSV y diagnóstico"]
+  PDF["Resumen mensual local"] --> CLI
+  CLI --> CSV["CSV, validación del PDF y diagnóstico"]
   MP --> Sync["Sincronización programada"]
   Mail["Avisos bancarios vía Graph"] --> Sync
   Sync --> Norm["Procesamiento y normalización"]
@@ -54,15 +55,15 @@ flowchart TD
   DB --> Web["Aplicación web"]
   classDef actual fill:#dcfce7,stroke:#15803d,color:#14532d,stroke-width:2px
   classDef futuro fill:#f1f5f9,stroke:#64748b,color:#1e293b,stroke-dasharray:5 4
-  class CLI,CSV actual
-  class MP,Mail,Sync,Norm,Dedup,Match,Cat,DB,Web futuro
+  class MP,CLI,CSV,PDF actual
+  class Mail,Sync,Norm,Dedup,Match,Cat,DB,Web futuro
 ```
 
 [Modelo financiero](docs/architecture/modelo.md) · [Decisiones de arquitectura](docs/architecture/decisiones.md)
 
 ## Tecnologías
 
-**En uso** · Node.js 24, TypeScript estricto, npm workspaces, Fetch, Zod, PapaParse, Vitest, Biome, PowerShell y GitHub Actions para integración continua.
+**En uso** · Node.js 24, TypeScript estricto, npm workspaces, Fetch, Zod, PapaParse, PDF.js, Vitest, Biome, PowerShell y GitHub Actions para integración continua.
 
 **Previstas** · React, Vite, Tailwind CSS y Redux Toolkit para la interfaz. Express sobre Node.js, PostgreSQL y Drizzle ORM para el servidor y la persistencia. Microsoft Graph para correo.
 
@@ -73,7 +74,7 @@ flowchart TD
 
 ## Seguridad y privacidad
 
-El proyecto prioriza fuentes autorizadas y permisos mínimos. La CLI no pide contraseñas bancarias y procesa los archivos en memoria. Las pruebas usan datos ficticios. Mantené las credenciales y los datos financieros reales fuera del código, los issues y los registros públicos.
+El proyecto prioriza fuentes autorizadas y permisos mínimos. La CLI no pide contraseñas bancarias y procesa los archivos en memoria. Las pruebas automatizadas usan datos ficticios. Mantené las credenciales y los datos financieros reales fuera del código, los issues y los registros públicos.
 
 [Política de seguridad](SECURITY.md) · [Privacidad](PRIVACY.md) · [Cómo contribuir](CONTRIBUTING.md)
 
@@ -90,11 +91,19 @@ npm run check
 npm run mp -- demo
 ```
 
-La demo analiza dos filas ficticias, un pago y una devolución. El comando `local` también permite analizar un CSV existente sin conexión. La [guía de Windows](docs/testing/mercado-pago-windows.md) explica cómo separar la salida privada del diagnóstico compartible.
+La demo analiza dos filas ficticias. `local` recibe la ruta absoluta de un CSV. `statement` recibe un PDF de **Resumen de cuenta en pesos** con texto extraíble. Ambos funcionan sin token y sin guardar movimientos.
+
+```powershell
+$pdf = Read-Host 'Ruta absoluta del PDF local, sin comillas'
+& .\scripts\Invoke-MpReport.ps1 -CommandArgs @('statement',$pdf)
+& .\scripts\Invoke-MpReport.ps1 -CommandArgs @('diagnose','statement',$pdf)
+```
+
+Solo el segundo JSON se puede compartir tras revisarlo. Consultá la [guía de Windows](docs/testing/mercado-pago-windows.md) para instalar, interpretar las alertas y distinguir la prueba del PDF de las consultas a la API.
 
 ## Próximos pasos
 
-Primero, [validar Mercado Pago en Windows](docs/testing/mercado-pago-windows.md) y completar en privado la [matriz de cobertura](docs/testing/matriz-mp.md). Después, evaluar las fuentes de correo y la sincronización. La [hoja de ruta](ROADMAP.md) incluye una futura demo web con datos sintéticos.
+Comparar la actividad, el CSV y el resumen durante el período común con la [matriz de cobertura](docs/testing/matriz-mp.md). Sigue pendiente confirmar la generación automática de reportes. La solicitud puntual por API devolvió HTTP 404. Ver la [hoja de ruta](ROADMAP.md).
 
 ## Autoría
 

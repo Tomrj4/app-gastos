@@ -12,6 +12,9 @@
 - [x] Verificar por API el detalle con JSON y CSV, la búsqueda por nombre exacto y la descarga. El titular confirmó que el SHA-256 coincide con el archivo del panel.
 - [x] Consultar la programación en modo lectura y distinguir la frecuencia configurada de la activación.
 - [x] Validar en Windows la consulta autenticada, la resolución por nombre con `resolve` y la descarga y el análisis del CSV con `analyze`.
+- [x] Procesar el PDF mensual oficial con `statement` en Windows, conciliar saldos y totales al centavo y verificar la salida de `diagnose statement`.
+- [ ] Comparar los movimientos de dinero en cuenta entre la API, la actividad y el resumen durante el período común.
+- [ ] Priorizar las fuentes de BBVA para sus compras financiadas. Investigar dónde observar la compra original de Mercado Crédito además del débito posterior.
 - [ ] Aclarar el vínculo entre identificadores y observar el listado durante la preparación si se presenta otra oportunidad. Confirmar el 404 del POST, permisos, cuotas, costos y viabilidad de reportes programados para particulares.
 - [ ] Contrastar las ocho clases con la actividad oficial, incluidas tarjetas vinculadas. Medir retrasos, colisiones de referencias y solapamientos antes de deduplicar.
 - [ ] Evaluar el aporte del [contrato de Otras operaciones](docs/integrations/mercado-pago.md) para brechas comprobadas y confirmar habilitación antes de integrar.
@@ -24,7 +27,7 @@ Probar consentimiento delegado de Graph en cuenta personal, delta por carpeta, r
 
 ## 3 · Con fuentes validadas y autorización
 
-Probar PostgreSQL y Drizzle, aislamiento, cifrado, scheduler con recuperación y trazabilidad. Medir tiempo, cuotas y costo antes de desplegar. Verificar deduplicación, transferencias propias, cuotas y pagos de resumen. Recién entonces construir la PWA de consulta con calidad y cobertura visibles. Hogar compartido, presupuestos e IA quedan fuera del MVP.
+Probar PostgreSQL y Drizzle, aislamiento, cifrado, scheduler con recuperación y trazabilidad. Medir tiempo, cuotas y costo antes de desplegar. Verificar deduplicación, transferencias propias, cuotas y pagos de resumen. Construir la PWA con cobertura visible y el [apartado de importación manual de PDF, CSV y XLSX](docs/architecture/modelo.md#importación-manual-prevista). Hogar compartido, presupuestos e IA quedan fuera del MVP.
 
 ## 4 · Demostración pública futura
 

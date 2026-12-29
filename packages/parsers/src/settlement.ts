@@ -1,4 +1,7 @@
 import Papa from "papaparse";
+import { minorUnits, validCivilDate } from "./values.ts";
+
+export { minorUnits } from "./values.ts";
 
 // Hipótesis de columnas para la auditoría. No convertir estos indicios en asientos.
 const candidates = {
@@ -62,16 +65,6 @@ const types = new Set([
 ]);
 export class CsvError extends Error {}
 
-// Solo decimales sin agrupación, para ARS y USD. Un separador con tres
-// dígitos finales es ambiguo: no adivinar si representa miles o fracción.
-export function minorUnits(value: string): bigint | null {
-  const m = /^([+-]?)(\d{1,24})(?:[.,](\d{1,2}))?$/.exec(value.trim());
-  if (!m?.[2]) return null;
-  const cents = BigInt(m[2]) * 100n + BigInt((m[3] ?? "").padEnd(2, "0"));
-  return m[1] === "-" ? -cents : cents;
-}
-
-// Validar la fecha civil antes de convertir a UTC. Date.parse normaliza algunos días imposibles.
 function instant(value: string) {
   if (
     !/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/.test(
@@ -81,7 +74,7 @@ function instant(value: string) {
     return null;
   const civil = value.slice(0, 10);
   const ms = Date.parse(value);
-  if (!Number.isFinite(ms) || new Date(civil).toISOString().slice(0, 10) !== civil) return null;
+  if (!Number.isFinite(ms) || !validCivilDate(civil)) return null;
   return { civil, utc: new Date(ms).toISOString() };
 }
 
@@ -118,17 +111,17 @@ export function inspectCsv(csv: string) {
     dynamicTyping: false,
     preview: 50002,
   });
-  const [raw, ...rows] = result.data;
+  const [header, ...rows] = result.data;
   if (
     result.errors.length ||
-    !raw ||
-    raw.length > 150 ||
+    !header ||
+    header.length > 150 ||
     rows.length > 50000 ||
     result.meta.truncated
   ) {
     throw new CsvError("CSV inválido o por encima del límite de filas o columnas.");
   }
-  const headers = raw.map((h) => h.trim().toUpperCase());
+  const headers = header.map((h) => h.trim().toUpperCase());
   if (
     headers.includes("") ||
     new Set(headers).size !== headers.length ||
@@ -146,12 +139,21 @@ export function inspectCsv(csv: string) {
     key,
     indices: names.map((n) => headers.indexOf(n)).filter((i) => i >= 0),
   }));
+  // El perfil personal ya interpreta TRANSACTION_AMOUNT al normalizar la fila.
+  const extraAmounts = headers.flatMap((name, index) =>
+    candidates.importe.includes(name) && !(personal && name === "TRANSACTION_AMOUNT")
+      ? [index]
+      : [],
+  );
   const missing: Record<string, number> = {};
   const counts: Record<string, number> = {};
   let invalidAmounts = 0;
   for (const row of rows) {
     if (row.length !== headers.length) throw new CsvError("Cantidad irregular de columnas.");
-    let invalidAmount = false;
+    let invalidAmount = extraAmounts.some((index) => {
+      const value = row[index]?.trim();
+      return value && minorUnits(value) === null;
+    });
     if (personal) {
       const raw = Object.fromEntries(headers.map((h, i) => [h, row[i] ?? ""]));
       const item = normalizeSettlement(raw);
@@ -178,7 +180,6 @@ export function inspectCsv(csv: string) {
         const safe = !type ? "SIN_TIPO" : types.has(type) ? type : "OTRO";
         counts[safe] = (counts[safe] ?? 0) + 1;
       }
-      if (key === "importe" && values.some((v) => minorUnits(v) === null)) invalidAmount = true;
     }
     if (invalidAmount) invalidAmounts++;
   }

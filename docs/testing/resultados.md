@@ -1,5 +1,30 @@
 # Informe de etapa 1
 
+## Resumen mensual de Mercado Pago en Windows · 29 de diciembre de 2026
+
+En la prueba privada de `709989e`, PDF.js extrajo el texto del resumen oficial y el lector devolvió `formato_incompatible`. Se reprodujo el rechazo con un PDF inventado y se corrigió la lectura del encabezado de tres líneas, los totales por etiqueta y las descripciones centradas.
+
+Pasaron las 111 pruebas de Vitest. Además de conciliar al centavo, se verificó el texto exacto de cada descripción, incluso en dos filas consecutivas con la misma fecha y referencia. Desplazar una línea fuera de su columna o del centro de la fila produce `fila_invalida` aun con saldos correctos.
+
+**Validación externa de [`e038043`](https://github.com/Tomrj4/app-gastos/commit/e0380438f0cd279cc75bbeca3bec0f7d9489dec0).** El titular ejecutó el lector de forma independiente sobre un PDF oficial de Mercado Pago. Comparó cada movimiento con sus celdas originales. Coincidieron las fechas, las descripciones multilínea, los identificadores, los importes, los saldos posteriores y las posiciones en el documento. La conciliación fue exacta y se conservaron ambos movimientos de cada par con igual referencia, igual importe absoluto y signos opuestos.
+
+**Validación final en Windows.** El titular ejecutó [la CLI completa](mercado-pago-windows.md) con el mismo PDF oficial, sin token. `statement` leyó todos los movimientos y concilió al centavo cada saldo posterior, las entradas, las salidas y el saldo final. `diagnose statement` confirmó el resultado sin revelar datos del resumen. Esta conciliación comprueba la coherencia interna del documento. La cobertura de la API se evalúa por separado.
+
+## Auditoría y resumen mensual · 29 de diciembre de 2026
+
+La auditoría inicial comparó `1cd3c51` del [PR #3](https://github.com/Tomrj4/app-gastos/pull/3) con el saneamiento y la primera versión del lector, antes de adaptar el formato del PDF oficial. Las pruebas automatizadas usan exclusivamente datos inventados.
+
+| Indicador                                               | Base | Tras saneamiento | Con PDF |
+| ------------------------------------------------------- | ---: | ---------------: | ------: |
+| Pruebas de Vitest aprobadas                             |   95 |               95 |     109 |
+| Dependencias directas de ejecución de terceros          |    2 |                2 |       3 |
+| Líneas TypeScript de ejecución, sin pruebas ni fixtures |  922 |              926 |    1244 |
+
+- Se unificaron tres validaciones de IDs de entrada y se concentró el control del nombre de descarga en el destino HTTP. Se mantiene la validación independiente de metadatos antes de buscar. El CSV personal convierte una vez el importe principal. La prueba de normalización dejó de separar columnas manualmente. Git ahora excluye PDF con cualquier combinación de mayúsculas.
+- Se conservaron los contratos de Mercado Pago, los rechazos de seguridad, las pruebas de regresión y el contrato documental de correo sin ejecución. No se justificó unificar los formatos de origen ni introducir un sistema de importadores.
+- El código nuevo separa extracción acotada con [PDF.js](../architecture/decisiones.md) e interpretación financiera. CSV y PDF comparten validación de fechas civiles y centésimas enteras. Se probó un PDF generado en memoria con dos páginas, encabezados repetidos, una descripción en dos líneas y dos movimientos opuestos con referencia compartida. Se verificaron errores de fechas, importes, saldos parciales, entradas, salidas, saldo final y documento incompatible.
+- El asistente de PowerShell verificó lectura local, salida anonimizada y código 1 ante una diferencia de un centavo. La [guía](mercado-pago-windows.md) explica los límites y la prueba de la CLI en Windows.
+
 ## Descarga por nombre exacto · 28 y 29 de diciembre de 2026
 
 **Comprobado por el titular en producción.** El listado y la lectura de programación funcionaron. El detalle de la tarea devolvió `available`, un ID distinto del consultado, un JSON y un CSV. Al filtrar `/search` por el nombre exacto del CSV apareció un único reporte con ID, `processed` y `CSV`. La descarga directa por la ruta oficial devolvió HTTP 200, `text/csv` y un archivo no vacío. El SHA-256 coincidió con el de la copia del panel. No se publican nombres, identificadores, huellas ni configuración privada.

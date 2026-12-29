@@ -1,8 +1,8 @@
 # Matriz privada de contraste · Mercado Pago Argentina
 
-Trabajá con la misma ventana de siete días en la actividad del titular y el reporte. Copiá esta plantilla **fuera del repositorio** o dentro de `private/` en un equipo confiable. Nunca completes la copia pública con actividad real. No generes operaciones para llenar casilleros.
+Compará la actividad oficial y cada fuente en el período común. Si el CSV abarca siete días y el PDF un mes, no compares sus totales completos. La conciliación interna del PDF sí abarca todo el mes. Copiá esta plantilla **fuera del repositorio** o dentro de `private/` en un equipo confiable. Nunca completes la copia pública con actividad real. No generes operaciones para llenar casilleros.
 
-Registrá por separado qué fuente funcionó (panel, CSV local, búsqueda, descarga por API) y si coincidieron período, zona y columnas. En la muestra del panel todas las filas tenían `SETTLEMENT`. Los signos, `credit_card`, `available_money` y los vacíos no permiten completar la matriz por sí solos. Para tarjetas, anotá por separado las emitidas por Mercado Pago y las externas vinculadas. Si hubo rendimientos, comisiones, retiros u otros movimientos, agregá filas en tu copia privada.
+Registrá por separado qué fuente funcionó (panel, CSV local, búsqueda, descarga por API, PDF mensual) y si coincidieron período, zona y columnas. En la muestra del panel todas las filas tenían `SETTLEMENT`. Los signos, `credit_card`, `available_money` y los vacíos no permiten completar la matriz por sí solos. Para tarjetas, anotá por separado las emitidas por Mercado Pago y las externas vinculadas. Si hubo rendimientos, comisiones, retiros u otros movimientos, agregá filas en tu copia privada.
 
 | Movimiento observado   | Casos en actividad | Coincidencias únicas | Faltantes / duplicados | Qué comprobar localmente                             | Otras operaciones | Resultado |
 | ---------------------- | -----------------: | -------------------: | ---------------------- | ---------------------------------------------------- | ----------------- | --------- |
@@ -14,6 +14,8 @@ Registrá por separado qué fuente funcionó (panel, CSV local, búsqueda, desca
 | Pago de servicio       |                  — |                    — | —                      | Prestador y comisiones separadas                     | Sin verificar     | Pendiente |
 | Devolución             |                  — |                    — | —                      | Parcial o total y asociación con compra              | Sin verificar     | Pendiente |
 | Reintegro              |                  — |                    — | —                      | Beneficio separado de devolución                     | Sin verificar     | Pendiente |
+
+Para una transferencia financiada por BBVA, buscá por separado el débito bancario, el fondeo en Mercado Pago y la salida. Anotá si las dos filas del PDF comparten referencia. Para Mercado Crédito registrá por separado la evidencia de compra y los pagos de deuda. Conservá la fecha civil del PDF sin asignar hora.
 
 **Criterio.** Registrar por separado recepción de la solicitud, archivo disponible, lectura correcta y cobertura. La CLI privada da agregados. Para una correspondencia individual verificá en el panel o visor oficial la referencia estable y el sentido, moneda, fecha y medio. Si la fuente no permite verificarlos, marcá indeterminado. No emparejes por fecha e importe solamente. Un pago QR con saldo puede tener dos atributos, evitá sumarlo dos veces. Revisá el desfase entre operación y contabilización, especialmente en los extremos de la ventana.
 

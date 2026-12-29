@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it, vi } from "vitest";
 import { settlementCsv } from "../../../packages/parsers/src/settlement.fixture.ts";
+import { syntheticPdf } from "../../../packages/parsers/src/statement.fixture.ts";
 import { run } from "./cli.ts";
 import { diagnose } from "./diagnostic.ts";
 
@@ -186,3 +187,34 @@ it("analiza el CSV personal sin red, rutas en el diagnóstico ni recuentos compa
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+it("procesa un PDF de dos páginas sin token ni red y limita las dos salidas", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "gastos-"));
+  const path = join(dir, "documento privado.PDF");
+  const transport = vi.fn<typeof fetch>();
+  const diagnostic = () => diagnose(["statement", path], undefined, transport);
+  try {
+    const pdf = syntheticPdf();
+    await writeFile(path, pdf);
+    expect(await run(["statement", path], undefined, transport)).toEqual({
+      entidad: "Mercado Pago",
+      moneda: "ARS",
+      desde: "2040-02-01",
+      hasta: "2040-02-29",
+      movimientos: 4,
+      conciliado: true,
+    });
+    expect(await diagnostic()).toEqual({ comando: "statement", ok: true, conciliado: true });
+    await writeFile(path, pdf.toString("latin1").replace("6.045,10", "6.045,11"), "latin1");
+    expect(await diagnostic()).toEqual({
+      comando: "statement",
+      ok: false,
+      error: "saldo_inconsistente",
+    });
+    await writeFile(path, "%PDF-1.4 documento dañado");
+    expect(await diagnostic()).toEqual({ comando: "statement", ok: false, error: "pdf_ilegible" });
+    expect(transport).not.toHaveBeenCalled();
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}, 20000);

@@ -14,6 +14,8 @@ const protectedExamples = [
   "reports/foo.txt",
   "movimientos.CSV",
   "datos.csv",
+  "resumen.pdf",
+  "resumen.PDF",
   "test.zip",
   "PowerShell_transcript.example.txt",
   "credentials.json",

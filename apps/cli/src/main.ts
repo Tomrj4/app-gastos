@@ -1,5 +1,6 @@
 import { ReportError } from "@gastos/integrations/mp";
 import { CsvError } from "@gastos/parsers/settlement";
+import { StatementError } from "@gastos/parsers/statement";
 import { run } from "./cli.ts";
 import { diagnose } from "./diagnostic.ts";
 
@@ -13,7 +14,7 @@ try {
   console.log(typeof output === "string" ? output : JSON.stringify(output, null, 2));
 } catch (error) {
   console.error(
-    error instanceof ReportError || error instanceof CsvError
+    error instanceof ReportError || error instanceof CsvError || error instanceof StatementError
       ? error.message
       : "Fallo inesperado. No se muestran datos de la respuesta.",
   );
