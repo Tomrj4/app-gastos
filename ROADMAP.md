@@ -1,6 +1,6 @@
 # Hoja de ruta
 
-**Prioridad inmediata** · Reproducir en la CLI la descarga por nombre ya validada en PowerShell con la [guía local](docs/testing/mercado-pago-windows.md) y determinar si la programación del proveedor permite prescindir del POST puntual.
+**Prioridad inmediata** · Contrastar la [cobertura de movimientos](docs/testing/matriz-mp.md) y confirmar si la cuenta admite la generación automática de reportes.
 
 ## 1 · Verificar la información disponible
 
@@ -11,7 +11,7 @@
 - [x] Confirmar búsqueda autenticada y obtención manual de un CSV de siete días desde el panel. Probar detalle anidado y CSV local con datos inventados.
 - [x] Verificar por API el detalle con JSON y CSV, la búsqueda por nombre exacto y la descarga. El titular confirmó que el SHA-256 coincide con el archivo del panel.
 - [x] Consultar la programación en modo lectura y distinguir la frecuencia configurada de la activación.
-- [ ] Probar `resolve` y `analyze` con selección explícita en Windows. Confirmar la representación de `report.status` y el motivo de `archivo_ambiguo` en `entry` si vuelve a ocurrir.
+- [x] Validar en Windows la consulta autenticada, la resolución por nombre con `resolve` y la descarga y el análisis del CSV con `analyze`.
 - [ ] Aclarar el vínculo entre identificadores y observar el listado durante la preparación si se presenta otra oportunidad. Confirmar el 404 del POST, permisos, cuotas, costos y viabilidad de reportes programados para particulares.
 - [ ] Contrastar las ocho clases con la actividad oficial, incluidas tarjetas vinculadas. Medir retrasos, colisiones de referencias y solapamientos antes de deduplicar.
 - [ ] Evaluar el aporte del [contrato de Otras operaciones](docs/integrations/mercado-pago.md) para brechas comprobadas y confirmar habilitación antes de integrar.

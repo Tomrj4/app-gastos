@@ -1,15 +1,15 @@
 # Validar el reporte existente en Windows
 
-Usá PowerShell 7.2 o posterior, Git, Node 24.12 o posterior de la serie 24 y npm 11. Desde la raíz de una copia de confianza, ejecutá un bloque por vez en la misma terminal. Evitá transcripciones, carpetas sincronizadas, grabaciones y equipos compartidos. Revisá el código del PR antes de usar datos privados.
+Usá PowerShell 7.2 o posterior, Git, Node 24.12 o posterior de la serie 24 y npm 11. Desde la raíz de una copia de confianza, ejecutá un bloque por vez en la misma terminal. Evitá transcripciones, carpetas sincronizadas, grabaciones y equipos compartidos. Revisá el código antes de usar datos privados.
 
 **Reutilizá el reporte de siete días de Todas las transacciones.** Todo el procedimiento usa lectura local o GET. No ejecutes `request` ni guardes cambios en el panel. Tras ingresar el token, si interrumpís la prueba pasá al cierre del paso 7.
 
 ## 1. Actualizar y validar sin credenciales
 
-Para validar el PR #3, seguí los pasos 1, 3, 4, 5 y 7. El paso 2 permite comparar el CSV local y el 6 ofrece diagnósticos opcionales.
+Para repetir la prueba de la API, seguí los pasos 1, 3, 4, 5 y 7. El paso 2 permite comparar el CSV local y el 6 ofrece diagnósticos opcionales.
 
 ```powershell
-$rama = 'fix/mercadopago-real-reports-contract'
+$rama = 'main'
 if (git status --porcelain) { throw 'Hay cambios locales. Preservalos antes de continuar.' }
 git fetch origin
 if ($LASTEXITCODE) { throw 'Falló fetch' }
